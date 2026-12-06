@@ -57,12 +57,18 @@ CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, user_id TEXT REFERENCES 
 if (!db.prepare('PRAGMA table_info(submissions)').all().some(c => c.name === 'value')) db.exec('ALTER TABLE submissions ADD COLUMN value REAL');
 // Billing columns (added in v1.1; safe to run on an existing database).
 const cols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
-for (const [c, t] of [['role', 'TEXT'], ['client_code', 'TEXT'], ['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
+for (const [c, t] of [['role', 'TEXT'], ['client_code', 'TEXT'], ['coach_slug', 'TEXT'], ['coach_code', 'TEXT'], ['listed', 'INTEGER'], ['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
   if (!cols.includes(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 // Sign-in with Google, Apple and Facebook: one row per linked provider account (added in v1.3).
 db.exec(`CREATE TABLE IF NOT EXISTS identities(provider TEXT NOT NULL, sub TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, email TEXT, created TEXT NOT NULL, PRIMARY KEY(provider, sub));
 CREATE INDEX IF NOT EXISTS identities_user ON identities(user_id);
-CREATE INDEX IF NOT EXISTS users_client_code ON users(client_code);`);
+CREATE INDEX IF NOT EXISTS users_client_code ON users(client_code);
+CREATE UNIQUE INDEX IF NOT EXISTS users_coach_slug ON users(coach_slug);
+CREATE UNIQUE INDEX IF NOT EXISTS users_coach_code ON users(coach_code);
+CREATE TABLE IF NOT EXISTS join_requests(id TEXT PRIMARY KEY, coach_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, goal TEXT, note TEXT, status TEXT NOT NULL, created TEXT NOT NULL, decided TEXT);
+CREATE INDEX IF NOT EXISTS join_requests_coach ON join_requests(coach_id, status);
+CREATE INDEX IF NOT EXISTS join_requests_user ON join_requests(user_id);`);
 const ROLES = ['coach', 'solo', 'client'];
 const roleOf = u => (u && ROLES.includes(u.role) ? u.role : 'coach');
 
@@ -215,6 +221,7 @@ function roleFromBody(b) {
   const role = ROLES.includes(b && b.role) ? b.role : 'coach';
   if (role !== 'client') return { role, code: null };
   const code = b.code;
+  if (code == null || code === '') return { role, code: null }; // they'll find their coach after signing up
   if (!isCode(code) || !db.prepare('SELECT 1 FROM codes WHERE code=?').get(code)) return { error: 'This check-in link is not active. Ask your coach for a new one.' };
   if (db.prepare('SELECT 1 FROM users WHERE client_code=?').get(code)) return { error: 'Someone already created an account from this check-in link. Sign in instead, or ask your coach for your own link.' };
   return { role, code };
@@ -225,7 +232,8 @@ function createUser(email, passHash, r) {
   return id;
 }
 function accountInfo(u) {
-  return { email: u.email, role: roleOf(u), clientCode: roleOf(u) === 'client' ? u.client_code || null : null, hasPassword: !!u.pass,
+  const cc = roleOf(u) === 'client' && u.client_code && db.prepare('SELECT 1 FROM codes WHERE code=?').get(u.client_code) ? u.client_code : null;
+  return { email: u.email, role: roleOf(u), clientCode: cc, hasPassword: !!u.pass,
     signIns: db.prepare('SELECT provider FROM identities WHERE user_id=?').all(u.id).map(r => r.provider) };
 }
 const sessionReply = id => ({ token: newSession(id), ...accountInfo(userRow(id)) });
@@ -572,6 +580,7 @@ function feedFor(uid) {
     shares: db.prepare("SELECT s.* FROM shares s JOIN codes c ON c.code=s.code WHERE c.user_id=? AND s.status<>'deleted' ORDER BY s.created").all(uid),
     mealLogs: db.prepare("SELECT m.* FROM meal_logs m JOIN codes c ON c.code=m.code WHERE c.user_id=? AND m.date>=? ORDER BY m.date").all(uid, new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).map(mealRow),
     photos: db.prepare('SELECT p.* FROM photos p JOIN codes c ON c.code=p.code WHERE c.user_id=? ORDER BY p.created').all(uid),
+    requests: pendingFor(uid),
   };
 }
 function mealRow(r) { let meals = []; try { meals = JSON.parse(r.meals); } catch (e) {} return { ...r, meals: Array.isArray(meals) ? meals : [] }; }
@@ -613,7 +622,8 @@ async function notifyClient(uid, code, subject, line) {
 }
 app.get('/api/coach', auth, (req, res) => {
   const r = db.prepare('SELECT json, updated FROM coach_state WHERE user_id=?').get(req.uid);
-  res.json({ state: r ? JSON.parse(r.json) : null, updated: r ? r.updated : null, ...feedFor(req.uid) });
+  const u = ensureCoachIds(req.uid);
+  res.json({ state: r ? JSON.parse(r.json) : null, updated: r ? r.updated : null, profile: roleOf(u) === 'coach' ? coachProfile(u) : null, ...feedFor(req.uid) });
 });
 app.get('/api/coach/submissions', auth, (req, res) => res.json(feedFor(req.uid)));
 
@@ -706,6 +716,135 @@ app.post('/api/uploads', auth, paid, limit('up', 60, 60e3), raw, (req, res) => {
 // File names are long random ids; anyone holding the link can view the photo.
 app.use('/files', (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'private, max-age=31536000, immutable' }); next(); },
   express.static(FILES_DIR, { index: false, dotfiles: 'deny' }));
+
+/* ---------- find your coach: join links, coach codes, search and join requests ---------- */
+const coachState = uid => { const r = db.prepare('SELECT json FROM coach_state WHERE user_id=?').get(uid); try { return r ? JSON.parse(r.json) : {}; } catch (e) { return {}; } };
+const slugify = t => String(t || '').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
+const RESERVED = new Set(['admin', 'api', 'app', 'files', 'help', 'join', 'login', 'privacy', 'terms', 'signup', 'support', 'gainboard', 'www']);
+// Give a coach their join link name and coach code the first time they need them.
+function ensureCoachIds(uid) {
+  let u = userRow(uid);
+  if (!u || roleOf(u) !== 'coach' || (u.coach_slug && u.coach_code)) return u;
+  const b = coachState(uid).brand || {};
+  if (!u.coach_slug) {
+    let base = slugify(b.handle) || slugify(b.name) || slugify(u.email.split('@')[0]) || 'coach';
+    if (base.length < 3 || RESERVED.has(base)) base = (base + '-coach').replace(/^-/, '');
+    let slug = base, n = 1;
+    while (db.prepare('SELECT 1 FROM users WHERE coach_slug=?').get(slug)) slug = `${base.slice(0, 26)}-${++n}`;
+    db.prepare('UPDATE users SET coach_slug=? WHERE id=?').run(slug, uid);
+  }
+  if (!u.coach_code) {
+    const src = String(b.name || '').replace(/\bcoach(ing)?\b/ig, '') || String(b.handle || '') || u.email.split('@')[0];
+    const pre = (src.toUpperCase().replace(/[^A-Z]/g, '') + 'COACH').slice(0, 4);
+    let code; do { code = `${pre}-${crypto.randomInt(1000, 10000)}`; } while (db.prepare('SELECT 1 FROM users WHERE coach_code=?').get(code));
+    db.prepare('UPDATE users SET coach_code=? WHERE id=?').run(code, uid);
+  }
+  return userRow(uid);
+}
+const joinLink = slug => `${PUBLIC_URL}/c/${slug}`;
+function coachProfile(u) { return { slug: u.coach_slug, code: u.coach_code, listed: !!u.listed, link: joinLink(u.coach_slug) }; }
+function coachByKey(key) {
+  const k = String(key || '').trim();
+  if (!k || k.length > 40) return null;
+  return db.prepare("SELECT * FROM users WHERE (coach_slug=? OR coach_code=?) AND COALESCE(role,'coach')='coach'").get(slugify(k), k.toUpperCase()) || null;
+}
+function coachPublic(u) {
+  const b = coachState(u.id).brand || {};
+  const fromSlug = String(u.coach_slug || '').replace(/-\d+$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  return { key: u.coach_slug, name: str(b.name, 80) || fromSlug || 'Your coach', handle: str(b.handle, 80), color: str(b.color, 7), accent: str(b.accent, 7) };
+}
+// Public: the join page for one coach, and search across coaches who chose to be listed.
+app.get('/api/public/coach/:key', limit('pub', 60, 60e3), (req, res) => {
+  const u = coachByKey(req.params.key);
+  u && u.coach_slug ? res.json(coachPublic(u)) : res.status(404).json({ error: 'We couldn’t find that coach. Check the code or link with your coach.' });
+});
+app.get('/api/public/coaches', limit('search', 30, 60e3), (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase().replace(/^@/, '');
+  if (q.length < 2) return res.json({ coaches: [] });
+  const out = [];
+  for (const u of db.prepare("SELECT * FROM users WHERE listed=1 AND coach_slug IS NOT NULL AND COALESCE(role,'coach')='coach'").all()) {
+    const c = coachPublic(u);
+    if ([c.name, c.handle.replace(/^@/, ''), c.key].some(t => String(t).toLowerCase().includes(q))) out.push(c);
+    if (out.length >= 10) break;
+  }
+  res.json({ coaches: out });
+});
+app.get('/c/:key', (req, res) => res.redirect(302, '/#coach-' + encodeURIComponent(slugify(req.params.key) || '')));
+
+// Coach side: join link settings and incoming requests.
+app.get('/api/coach/profile', auth, (req, res) => {
+  const u = ensureCoachIds(req.uid);
+  if (roleOf(u) !== 'coach') return res.status(400).json({ error: 'Join links are for coach accounts.' });
+  res.json(coachProfile(u));
+});
+app.put('/api/coach/profile', auth, json, (req, res) => {
+  let u = ensureCoachIds(req.uid);
+  if (roleOf(u) !== 'coach') return res.status(400).json({ error: 'Join links are for coach accounts.' });
+  const b = req.body || {};
+  if (b.slug !== undefined) {
+    const slug = slugify(b.slug);
+    if (!SLUG_RE.test(slug) || RESERVED.has(slug)) return res.status(400).json({ error: 'Use 3 to 30 letters, numbers or dashes for your link name.' });
+    if (slug !== u.coach_slug && db.prepare('SELECT 1 FROM users WHERE coach_slug=?').get(slug)) return res.status(409).json({ error: 'That link name is taken. Try another.' });
+    db.prepare('UPDATE users SET coach_slug=? WHERE id=?').run(slug, u.id);
+  }
+  if (b.listed !== undefined) db.prepare('UPDATE users SET listed=? WHERE id=?').run(b.listed ? 1 : 0, u.id);
+  res.json(coachProfile(userRow(u.id)));
+});
+const pendingFor = uid => db.prepare("SELECT r.id, r.name, r.goal, r.note, r.created, u.email FROM join_requests r JOIN users u ON u.id=r.user_id WHERE r.coach_id=? AND r.status='pending' ORDER BY r.created").all(uid);
+app.post('/api/coach/requests/:id', auth, json, (req, res, next) => ((req.body || {}).action === 'accept' ? paid(req, res, next) : next()), async (req, res) => {
+  const r = db.prepare("SELECT * FROM join_requests WHERE id=? AND coach_id=? AND status='pending'").get(str(req.params.id, 40), req.uid);
+  if (!r) return res.status(404).json({ error: 'That request was already handled or withdrawn.' });
+  const client = userRow(r.user_id);
+  if ((req.body || {}).action === 'decline') {
+    db.prepare("UPDATE join_requests SET status='declined', decided=? WHERE id=?").run(now(), r.id);
+    return res.json({ ok: true });
+  }
+  const code = ownCode(req, res); if (!code) return;
+  if (db.prepare('SELECT 1 FROM users WHERE client_code=? AND id<>?').get(code, r.user_id)) return res.status(409).json({ error: 'That client link already belongs to another account.' });
+  db.transaction(() => {
+    db.prepare('UPDATE users SET client_code=? WHERE id=?').run(code, r.user_id);
+    db.prepare("UPDATE join_requests SET status='accepted', decided=? WHERE id=?").run(now(), r.id);
+  })();
+  if (client && EMAIL.provider !== 'console') {
+    const coach = coachPublic(userRow(req.uid)).name, link = `${PUBLIC_URL}/#join-${code}`;
+    sendEmail(client.email, `${coach} accepted your request`, `Good news: ${coach} added you as a client on ${APP_NAME}.\n\nOpen your check-in page: ${link}`,
+      `<p>Good news: ${escH(coach)} added you as a client on ${escH(APP_NAME)}.</p><p><a href="${escH(link)}" style="display:inline-block;background:#2456c7;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">Open your check-in page</a></p>`).catch(e => console.error('Accept email failed: ' + e.message));
+  }
+  res.json({ ok: true });
+});
+
+// Client side: ask to join a coach, see where the request stands, or withdraw it.
+function clientOnly(req, res) { const u = userRow(req.uid); if (roleOf(u) !== 'client') { res.status(400).json({ error: 'This is for client accounts.' }); return null; } return u; }
+function clientStatus(u) {
+  const code = u.client_code && db.prepare('SELECT user_id FROM codes WHERE code=?').get(u.client_code) ? u.client_code : null;
+  const r = db.prepare("SELECT * FROM join_requests WHERE user_id=? AND status IN ('pending','declined') ORDER BY created DESC LIMIT 1").get(u.id);
+  const coach = r && userRow(r.coach_id);
+  return { clientCode: code, request: r && coach ? { id: r.id, status: r.status, created: r.created, coach: coachPublic(coach) } : null };
+}
+app.get('/api/client/status', auth, (req, res) => { const u = clientOnly(req, res); if (u) res.json(clientStatus(u)); });
+app.post('/api/client/requests', auth, limit('jreq', 10, 3600e3), json, async (req, res) => {
+  const u = clientOnly(req, res); if (!u) return;
+  const b = req.body || {}, coach = coachByKey(b.coach), name = str(b.name, 80).trim();
+  if (!coach) return res.status(404).json({ error: 'We couldn’t find that coach. Check the code or link with your coach.' });
+  if (!name) return res.status(400).json({ error: 'Add your name so your coach knows who you are.' });
+  const cur = u.client_code && db.prepare('SELECT user_id FROM codes WHERE code=?').get(u.client_code);
+  if (cur && cur.user_id === coach.id) return res.status(409).json({ error: 'You’re already connected to this coach.' });
+  db.prepare("UPDATE join_requests SET status='withdrawn', decided=? WHERE user_id=? AND status IN ('pending','declined')").run(now(), u.id);
+  const id = rid(9);
+  db.prepare('INSERT INTO join_requests(id, coach_id, user_id, name, goal, note, status, created) VALUES(?,?,?,?,?,?,?,?)').run(id, coach.id, u.id, name, str(b.goal, 120), str(b.note, 600), 'pending', now());
+  if (EMAIL.provider !== 'console') {
+    const link = `${PUBLIC_URL}/#inbox`;
+    sendEmail(coach.email, `New client request from ${name}`, `${name} (${u.email}) asked to join you on ${APP_NAME}.${b.goal ? `\nGoal: ${str(b.goal, 120)}` : ''}\n\nAccept or decline in your Inbox: ${link}`,
+      `<p><b>${escH(name)}</b> (${escH(u.email)}) asked to join you on ${escH(APP_NAME)}.</p>${b.goal ? `<p>Goal: ${escH(str(b.goal, 120))}</p>` : ''}<p><a href="${escH(link)}" style="display:inline-block;background:#2456c7;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">Open your Inbox</a></p>`).catch(e => console.error('Request email failed: ' + e.message));
+  }
+  res.json(clientStatus(userRow(u.id)));
+});
+app.delete('/api/client/requests/:id', auth, (req, res) => {
+  const u = clientOnly(req, res); if (!u) return;
+  db.prepare("UPDATE join_requests SET status='withdrawn', decided=? WHERE id=? AND user_id=? AND status IN ('pending','declined')").run(now(), str(req.params.id, 40), u.id);
+  res.json(clientStatus(userRow(u.id)));
+});
 
 /* ---------- client check-in links (no account needed) ---------- */
 function joinCtx(req, res) {

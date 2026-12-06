@@ -69,7 +69,10 @@ cd ~ && unzip -o gainboard.zip && cd gainboard && npm ci --omit=dev && pm2 resta
 ## Account types
 - **Coach**: the main paid plan (`STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`).
 - **Solo**: one person tracking their own progress and posting their own wins. Paid with `STRIPE_PRICE_SOLO`, same free trial. Solo accounts can't add clients.
-- **Client**: free. Created from a coach's check-in link ("Create free account" on that page). Signing in later opens their check-in page on any device. Check-in links still work without an account.
+- **Client**: free. Three ways in: (1) "Create free account" on a coach's per-client check-in link (linked straight away); (2) the coach's public join link, `mygainboard.io/c/<name>`; (3) the Client box on the landing page, then search by name or type the coach code. Ways 2 and 3 send the coach a join request to accept or decline in their Inbox. Signing in later opens the client's check-in page on any device.
+
+## Coach join links
+Every coach gets a join link (`/c/<name>`) and a coach code (like `DANA-4821`) on their Brand page. They can rename the link and choose whether to appear in client search (off by default). Accepting a request adds the person to Clients and links their account. Request and acceptance emails are sent when email is set up.
 
 ## Sign in with Google, Apple and Facebook
 Add the keys to `.env` and run `pm2 restart gainboard --update-env`. Each button appears on its own once its keys are set. Register this redirect URL with each provider: `https://mygainboard.io/api/oauth/<provider>/callback`.
