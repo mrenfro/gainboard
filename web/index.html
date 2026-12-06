@@ -428,7 +428,7 @@ fieldset .chk span{line-height:2.2}
 .cacct .row{gap:8px}.cacct button{min-height:40px}
 body.solo [data-v=inbox],body.solo #addc,body.solo #v-clients .howto,body.solo [data-a=del],body.solo .solo-hide{display:none!important}
 body.solo .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
-.ld-plans{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.ld-plans>.ld-plan{flex:0 1 400px}.ld-plans>p{flex-basis:100%}
+.ld-plans{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.ld-plans>.ld-plan{flex:1 1 300px;max-width:400px}.ld-plans>p{flex-basis:100%}
 .ld-center h2,.ld-center .sub{text-align:center;margin-inline:auto}.ld-center .ld-plans>p{text-align:center}
 .ld-plan{background:var(--surf);border-radius:22px;padding:24px;display:grid;gap:12px;align-content:start;border:2px solid var(--line)}
 .ld-plan.best{border-color:var(--or);box-shadow:0 18px 40px -24px rgba(255,122,26,.6)}
@@ -528,7 +528,7 @@ body.solo .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
 
  <div class="ld-sec ld-band ld-center" id="ld-pricing"><div class="ld-in">
   <h2>Simple plans</h2>
-  <p class="sub" id="ldpsub">Every feature on every plan. Cancel any time from your account.</p>
+  <p class="sub" id="ldpsub">Coaches get every feature. Clients are always free. Cancel any time from your account.</p>
   <div class="ld-plans" id="ldplans"><p class="mut">Loading plans…</p></div>
  </div></div>
 
@@ -1178,7 +1178,8 @@ async function loadLanding(){if(landed)return;landed=true;$('#yr').textContent=n
  renderSoc();
  const soloFeats=['Your own progress page and goals','Branded posts of your wins, ready to share','Meal plan and daily food log','Progress photo gallery and compare','Share straight to Instagram, TikTok, Facebook and X'];
  const sfl='<ul>'+soloFeats.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
- const clientLine='<p class="mut" style="margin:0">Working with a coach who uses Gainboard? Your account is <b>free</b>. Create it from the check-in link your coach sends you.</p>';
+ const clientFeats=['Weekly check-ins in under a minute','Your progress page on any device','Your meal plan and daily food log','Private progress photos for your coach','Approve posts before your coach shares them'];
+ const clientLine=`<div class="ld-plan"><h3>Client</h3><div class="pr">Free</div><span class="mut">When your coach uses Gainboard</span><ul>${clientFeats.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><p class="mut" style="margin:0">Open the check-in link your coach sends you, then tap <b>Create free account</b>.</p></div>`;
  const feats=['Unlimited clients and check-in links','Automatic win spotting with custom goals','4 post templates, feed and Story sizes','Client approval and batch saving','Meal plans and daily food logs','Progress photo gallery and compare','Inbox for replies, messages and nudges','Your brand on every post'];
  const fl='<ul>'+feats.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
  if(!PUB.billing){$('#ldnote').textContent='Free to use. Create your account in seconds.';$('#ldtrial').classList.add('hide');$('#ldpsub').textContent='Every feature included.';
@@ -1187,8 +1188,9 @@ async function loadLanding(){if(landed)return;landed=true;$('#yr').textContent=n
  $('#ldnote').textContent=t?`${t} days free. No card needed to start.`:'Pick a plan to get started.';
  if(!t){document.querySelectorAll('#v-land [data-auth="up"]').forEach(b=>b.textContent='Get started');$('#ldtrial').classList.add('hide')}
  $('#ldplans').innerHTML=ps.length?ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
-   return`<div class="ld-plan${save>0?' best':''}"><h3>${esc(planLabel(p))}${save>0?` <span class="tag o" style="vertical-align:middle">save ${save}%</span>`:''}</h3><div class="pr">${esc(money(p.amount,p.currency))} <small>per ${esc(p.interval)}</small></div>${p.interval==='year'?`<span class="mut">That's ${esc(money(Math.round(p.amount/12),p.currency))} a month</span>`:''}${fl}<button class="${save>0||ps.length===1?'pri':''}" data-lplan="${esc(p.id)}">${t?`Start ${t}-day free trial`:`Choose ${esc(planLabel(p).toLowerCase())}`}</button>${t?`<span class="mut">Card needed for this option. You're charged when the trial ends. Cancel any time.</span>`:''}</div>`}).join('')
-   +(solo?`<div class="ld-plan"><h3>Solo</h3><div class="pr">${esc(money(solo.amount,solo.currency))} <small>per ${esc(solo.interval)}</small></div><span class="mut">For tracking your own progress, no coach needed</span>${sfl}<button data-lplan="solo">${t?`Start ${t}-day free trial`:'Choose Solo'}</button></div>`:'')
+   return`<div class="ld-plan${save>0?' best':''}"><h3>${ps.length>1?'Coach '+esc(planLabel(p).toLowerCase()):'Coach'}${save>0?` <span class="tag o" style="vertical-align:middle">save ${save}%</span>`:''}</h3><div class="pr">${esc(money(p.amount,p.currency))} <small>per ${esc(p.interval)}</small></div>${p.interval==='year'?`<span class="mut">That's ${esc(money(Math.round(p.amount/12),p.currency))} a month</span>`:''}${fl}<button class="${save>0||ps.length===1?'pri':''}" data-lplan="${esc(p.id)}">${t?`Start ${t}-day free trial`:`Choose ${esc(planLabel(p).toLowerCase())}`}</button>${t?`<span class="mut">Card needed for this option. You're charged when the trial ends. Cancel any time.</span>`:''}</div>`}).join('')
+   +(solo?`<div class="ld-plan"><h3>Solo</h3><div class="pr">${esc(money(solo.amount,solo.currency))} <small>per ${esc(solo.interval)}</small></div><span class="mut">For tracking your own progress, no coach needed</span>${sfl}<button data-lplan="solo">${t?`Start ${t}-day free trial`:'Choose Solo'}</button>${t?`<span class="mut">Card needed for this option. You're charged when the trial ends. Cancel any time.</span>`:''}</div>`
+     :`<div class="ld-plan"><h3>Solo</h3><span class="mut">For tracking your own progress, no coach needed</span>${sfl}<button data-solo="1">${t?`Start ${t}-day free trial`:'Create a Solo account'}</button>${t?`<span class="mut">No card needed to start.</span>`:''}</div>`)
    +clientLine
    +(t?`<p class="mut" style="grid-column:1/-1;margin:0">Rather try it first? <button data-auth="up" style="min-height:auto;border:0;background:none;padding:0;color:var(--blt);font-size:14px">Start your free trial without a card</button> and pick a plan later.</p>`:'')
   :`<div class="ld-plan"><h3>Plans</h3><p class="mut" style="margin:0">Plans couldn't be loaded just now. You can still create your account and choose a plan inside the app.</p><button class="pri" data-auth="up">Create your account</button></div>`}
