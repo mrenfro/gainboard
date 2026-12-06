@@ -29,8 +29,12 @@ jobs:
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
-          if [ -n "$HOST" ] && [ -n "$USER" ] && [ -n "$SSH_KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
-          else echo "::warning::Skipping deploy: add VPS_HOST, VPS_USER and VPS_SSH_KEY in Settings > Secrets and variables > Actions."; fi
+          miss=""
+          [ -n "$HOST" ] || miss="$miss VPS_HOST"
+          [ -n "$USER" ] || miss="$miss VPS_USER"
+          [ -n "$SSH_KEY" ] || miss="$miss VPS_SSH_KEY"
+          if [ -z "$miss" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::Skipping deploy. Missing repository secret(s):$miss (Settings > Secrets and variables > Actions > Repository secrets)."; fi
 
       - uses: actions/checkout@v4
         if: steps.check.outputs.ready == 'true'
