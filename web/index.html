@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gainboard</title>
+<meta name="theme-color" content="#2456c7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/mark.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: gym-floor direct, confident, few words
+   IDEA: a coach's results wall: every check-in becomes a post
+   PICTURE: the live post preview; the dashboard's week at a glance
+   COLOUR and TYPE: steel blue + slate greys, one orange accent; Barlow Condensed + Inter
+   LAYOUT: blue app bar with tabs, cards on cool grey, stacks on phones */
+:root{color-scheme:light dark;--grn:light-dark(#1b7f4a,#6fd39b);--bg:light-dark(#eef1f5,#0d1219);--surf:light-dark(#ffffff,#161d27);--ink:light-dark(#16202c,#e8edf3);--mut:light-dark(#596577,#9aa6b5);--line:light-dark(#d8dfe8,#283344);--blue:#2456c7;--blt:light-dark(#2456c7,#7fa3f0);--or:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);cursor:pointer;font-weight:600}
+button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surf)}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+a{color:var(--blt)}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.mut{color:var(--mut);font-size:14px;font-weight:400}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--blue);color:#fff}
+.topin{max-width:1240px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
+.logo{display:flex;align-items:center;gap:10px;font-size:30px}.logo .mk{width:42px;height:42px;flex:none;border-radius:11px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.logo small{font:600 13px Inter,sans-serif;display:block;margin-top:1px;opacity:.85}
+#sync{margin-inline-start:auto;font-size:13px;font-weight:600;opacity:.9}
+.hbtn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:36px;padding:0 12px;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%;padding:8px 0 0}
+.bnav{display:none}
+dialog.sheet{border:0;padding:8px 16px max(16px,env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;border-radius:22px 22px 0 0;background:var(--surf);color:var(--ink)}
+dialog.sheet::backdrop{background:rgba(8,14,24,.55)}
+.sheet .shh{display:flex;justify-content:space-between;align-items:center;padding:6px 0 10px;font:800 26px/1 "Barlow Condensed",sans-serif}
+.sheet .shh button{font:600 15px Inter,sans-serif}
+.sheet>button{display:block;width:100%;text-align:left;min-height:54px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-size:17px;padding:0 4px}
+.sheet>button[aria-current=page]{color:var(--blt);font-weight:800}
+.sheet .sout{color:#c62828}
+@media(max-width:760px){
+ #nav{display:none}
+ .topin{padding-bottom:10px}
+ .logo{font-size:24px}.logo .mk{width:34px;height:34px}.logo small{display:none}
+ #hout{display:none}#sync{font-size:12px;max-width:45vw;text-align:right}
+ .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surf);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px -12px rgba(10,20,40,.35)}
+ .bnav button{position:relative;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--mut);min-height:52px;padding:4px 0;font-size:12px;font-weight:600;border-radius:12px}
+ .bnav svg{width:24px;height:24px}
+ .bnav button[aria-current=page]{color:var(--blt)}
+ .bnav button[aria-current=page] svg{stroke-width:2.6}
+ .bnav .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0;font-style:normal}
+ body.coach main{padding-bottom:84px}
+}
+nav button{flex:none;border:0;background:transparent;color:#fff;border-radius:12px 12px 0 0;min-height:46px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 3px 0 var(--or)}
+.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--or);color:#1a1207;font-size:12px;font-weight:800;margin-inline-start:6px}
+dialog.dlg{border:0;border-radius:20px;padding:0;background:var(--surf);color:var(--ink);width:min(580px,calc(100vw - 20px));max-height:calc(100vh - 20px)}
+dialog.dlg::backdrop{background:rgba(8,14,24,.6)}
+.dlgin{padding:20px;display:grid;gap:14px}.dlgtop{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+fieldset{border:1.5px solid var(--line);border-radius:14px;padding:8px 12px 12px;display:grid;gap:6px;margin:0}legend{font-weight:700;padding:0 6px}
+fieldset .chk{background:transparent;padding:6px 0}
+.chk input.mini,input.mini{width:78px;height:36px;min-height:36px;padding:4px 8px;display:inline-block;margin:0 6px;flex:none;accent-color:auto}
+fieldset .chk span{line-height:2.2}
+.abtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);font-weight:600;color:var(--ink);text-decoration:none}
+.thread{display:grid;gap:6px}
+.bub{padding:8px 12px;border-radius:14px;background:var(--bg);max-width:88%;justify-self:start;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.me{background:color-mix(in srgb,var(--blue) 15%,transparent);justify-self:end}
+.bub small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.ib{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.ib img{width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:12px}
+.ib textarea{min-height:64px}
+.shbar{display:grid;gap:8px}.shbar .lbl{margin:0}
+.sb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sb button{min-height:46px;padding:0 4px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.sb button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--d,#596577);flex:none}
+.sb [data-sh=instagram]{--d:#e1306c}.sb [data-sh=tiktok]{--d:#25f4ee}.sb [data-sh=facebook]{--d:#1877f2}.sb [data-sh=x]{--d:#16202c}.sb [data-sh=more]{--d:var(--or)}
+@media(max-width:420px){.sb{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pg{background:var(--surf);border:2px solid transparent;border-radius:14px;padding:6px;display:grid;gap:4px;font-size:13px;position:relative}
+.pg img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.pg.sel{border-color:var(--or)}.pg .mut{font-size:12px}
+.pg input[type=checkbox]{position:absolute;top:12px;left:12px;width:24px;height:24px;min-height:24px;accent-color:var(--or)}
+.pg button{min-height:36px;font-size:13px;padding:0 10px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cmp figure{margin:0}.cmp img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--line)}.cmp figcaption{font-weight:600;margin-top:6px}
+@media(max-width:640px){#v-plan .li,#v-inbox .li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top" id="hdr"><div class="topin">
+ <h1 class="logo"><svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2456c7"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#fff"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#2456c7" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Gainboard<small>Client wins, ready to post</small></span></h1>
+ <div id="sync" role="status">Loading…</div><button class="hbtn" id="hout">Sign out</button>
+ <nav role="tablist" id="nav">
+  <button data-v="home" role="tab">Home</button><button data-v="inbox" role="tab">Inbox<span class="nb hide" id="ibc"></span></button><button data-v="studio" role="tab">Board</button><button data-v="clients" role="tab">Clients</button><button data-v="checkin" role="tab">Check-ins &amp; photos</button><button data-v="meals" role="tab">Meals</button><button data-v="plan" role="tab">Content plan</button><button data-v="brand" role="tab">Brand</button><button data-v="account" role="tab">Account</button>
+ </nav>
+ <nav class="bnav" id="bnav" aria-label="Main menu">
+  <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button>
+  <button data-v="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Inbox</span><i class="nb hide" id="ibc2"></i></button>
+  <button data-v="studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M15.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Board</span></button>
+  <button data-v="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clients</span></button>
+  <button data-more="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>More</span></button>
+ </nav>
+ <dialog id="moresheet" class="sheet" aria-label="More">
+  <div class="shh"><b>Menu</b><button type="button" id="morex">Close</button></div>
+  <button data-v="checkin">Check-ins &amp; photos</button><button data-v="meals">Meals</button><button data-v="plan">Content plan</button><button data-v="brand">Brand</button><button data-v="account">Account &amp; plan</button>
+  <button id="mout" class="sout">Sign out</button>
+ </dialog>
+</div></header>
+
+<main>
+<style>
+.bill{max-width:1240px;margin:12px auto 0;padding:0 max(4vw,16px)}
+.bill div{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--surf);border-left:5px solid var(--or);border-radius:14px;padding:10px 14px;font-weight:600}
+</style>
+<div id="bill" class="bill hide"><div><span id="billt"></span><button id="billb" class="pri">Choose a plan</button></div></div>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surf);border-radius:18px;padding:16px 18px;border-top:4px solid var(--blue)}
+.tile:nth-child(3){border-color:var(--or)}
+.tile b{display:block;font:800 clamp(38px,5vw,54px)/1 "Barlow Condensed",sans-serif}
+.tile span{font-size:14px;color:var(--mut);font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.panel{background:var(--surf);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}
+.panel h2{font-size:30px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li b{display:block}.li .mut{font-size:13px}
+.when{font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--blt);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blt);margin-inline-start:6px;white-space:nowrap}
+.tag.o{background:var(--or);color:#1a1207}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-home" class="band hide">
+ <h2 style="font-size:clamp(34px,5vw,48px);margin-bottom:4px" id="hi">This week</h2>
+ <p class="mut" style="margin:0 0 16px" id="smp1"></p>
+ <div class="tiles" id="tiles"></div>
+ <div class="grid2">
+  <div class="panel"><h2>Wins ready to post</h2><div id="hw"></div></div>
+  <div class="panel"><h2>Needs a nudge</h2><p class="mut" style="margin:0">No check-in for 8 days or more.</p><div id="hn"></div></div>
+  <div class="panel"><h2>Coming up</h2><div id="hu"></div></div>
+  <div class="panel"><h2>Latest check-ins</h2><div id="hr"></div></div>
+ </div>
+</section>
+
+<style>
+.studio{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stage{position:sticky;top:16px}
+.stage img{display:block;width:100%;max-height:80vh;object-fit:contain;border-radius:18px;background:#1b2330;box-shadow:0 18px 40px -22px rgba(10,20,40,.55)}
+.ctl{display:grid;gap:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;text-align:start;min-height:56px;padding:8px 14px;border-radius:14px;background:var(--surf);border:1.5px solid var(--line)}
+.chip b{display:block;font-size:15px}.chip span{font-size:13px;color:var(--mut);font-weight:500}
+.chip.on{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chk{display:flex;gap:10px;align-items:center;background:var(--surf);padding:10px 14px;border-radius:12px;font-weight:600}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--or);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.msg{min-height:1.5em;margin:0;font-weight:600;font-size:14px}
+.lbl{font-weight:600;font-size:14px;margin-bottom:6px}
+@media(max-width:860px){.studio{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+</style>
+<section id="v-inbox" class="band hide">
+ <h2 style="font-size:44px">Inbox</h2>
+ <p class="mut" style="margin:4px 0 0">Every check-in, message and post approval in one place. Replies show up on your client's check-in page.</p>
+ <div class="grid2">
+  <div class="panel" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h2>New check-ins</h2><button id="ibrall" class="hide">Mark all reviewed</button></div><div id="ibn"></div></div>
+  <div class="panel"><h2>Late check-ins</h2><p class="mut" style="margin:0">No check-in for 8 days or more.</p><div id="ibl"></div><p id="iblm" class="msg"></p></div>
+  <div class="panel"><h2>Post approvals</h2><div id="iba"></div></div>
+  <div class="panel" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h2>New progress photos</h2><button id="ibpall" class="hide">Mark all seen</button></div><div id="ibp" class="pgrid"></div></div>
+  <div class="panel" style="grid-column:1/-1"><h2>Messages</h2><div id="ibm"></div></div>
+ </div>
+</section>
+
+<section id="v-studio" class="band hide">
+ <div class="studio">
+  <div class="stage"><img id="pv" alt="Post preview"><p class="mut" id="dim">1080 × 1350 · Instagram and TikTok photo post</p></div>
+  <div class="ctl">
+   <div><h2 style="font-size:34px">Wins ready to post</h2><p class="mut" style="margin:2px 0 10px">Spotted from check-ins. Ones you posted in the last 2 weeks are left out.</p><div id="wins" class="chips"></div></div>
+   <label>Client<select id="sc"></select></label>
+   <div><div class="lbl">Template</div><div class="seg" id="tpls"></div></div>
+   <div><div class="lbl">Format</div><div class="seg" id="fmt"><button type="button" data-f="post">Post 4:5</button><button type="button" data-f="story">Story 9:16</button></div></div>
+   <label class="chk"><input type="checkbox" id="ok"><span id="okl">Client approved sharing</span></label>
+   <label>Caption<textarea id="cap" rows="7"></textarea></label>
+   <div class="shbar"><div class="lbl">Share to</div><div class="sb" role="group" aria-label="Share to social media" id="sbar"><button type="button" data-sh="instagram">Instagram</button><button type="button" data-sh="tiktok">TikTok</button><button type="button" data-sh="facebook">Facebook</button><button type="button" data-sh="x">X</button><button type="button" data-sh="more">More</button></div><div class="row"><button id="save">Save image</button><button id="copy">Copy caption</button></div></div>
+   <div class="row" style="align-items:end"><label style="flex:1 1 160px">Plan for<input type="date" id="pd"></label><button id="addp">Add to plan</button><button id="mkp">Mark posted today</button></div>
+   <div class="row"><button id="askok">Ask client to approve</button><button id="sendw">Send to client privately</button></div>
+   <p id="apst" style="margin:0;font-weight:600"></p>
+   <p id="msg" class="msg" role="status"></p>
+   <p class="mut" style="margin:0">Then post it: <a href="https://www.instagram.com/">Instagram</a> · <a href="https://www.tiktok.com/upload">TikTok</a></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-top:16px}
+.cc{background:var(--surf);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}
+.cc h3{font-size:30px}
+.sp{width:100%;height:46px;color:var(--blt);display:block}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut)}
+.kv b{display:block;font-size:20px;color:var(--ink);white-space:nowrap}
+.link{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--or)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end;background:var(--surf);padding:18px;border-radius:18px}
+.howto{background:color-mix(in srgb,var(--blue) 10%,var(--surf));border-radius:18px;padding:16px 18px;margin-top:16px;font-size:15px}
+.howto ol{margin:6px 0 0;padding-inline-start:20px}
+</style>
+<section id="v-clients" class="band hide">
+ <h2 style="font-size:44px">Clients</h2>
+ <p class="mut" id="smp2" style="margin:4px 0 0"></p>
+ <div class="howto"><b>Let clients check in themselves.</b><ol><li>Tap <b>Copy client link</b> on their card and text or DM it to them. They don't need an account.</li><li>Their check-ins, photos and sharing permission land here automatically.</li><li>Remove a client and their link stops working.</li></ol></div>
+ <div id="cards" class="cards"></div>
+ <form id="addc" class="form" style="margin-top:20px">
+  <h3 style="grid-column:1/-1;font-size:28px">Add a client</h3>
+  <label>Name<input id="an" required placeholder="First name and initial"></label>
+  <label>Goal<input id="ag" placeholder="e.g. Lose fat, keep strength"></label>
+  <label>Direction<select id="ad"><option value="-1">Lose weight</option><option value="1">Gain weight</option></select></label>
+  <label>Starting weight<input id="aw" type="number" step="0.1" inputmode="decimal" required></label>
+  <label>Unit<select id="au"><option>lb</option><option>kg</option></select></label>
+  <button class="pri">Add client</button>
+ </form>
+</section>
+
+<dialog id="gdlg" class="dlg"><form id="gf" class="dlgin">
+ <div class="dlgtop"><h2 id="gt" style="font-size:30px">Goals and wins</h2><button type="button" id="gx">Close</button></div>
+ <label>Main goal<select id="gk"><option value="lose">Lose weight</option><option value="gain">Gain weight</option><option value="maintain">Maintain weight</option><option value="metric">A strength number or anything else</option></select></label>
+ <div id="gm" class="g2"><label>What to track<input id="gl" placeholder="e.g. Squat, Waist, 5K time"></label><label>Unit<input id="gu" placeholder="e.g. lb, in, min"></label><label>Better when it goes<select id="gb"><option value="up">Up</option><option value="down">Down</option></select></label></div>
+ <label>Target (optional)<input id="gtg" type="number" step="any" inputmode="decimal" placeholder="e.g. 150"></label>
+ <fieldset><legend>Count these as wins</legend>
+  <label class="chk"><input type="checkbox" id="r_milestone"><span>Every<input id="gs" type="number" step="any" min="0.1" class="mini" aria-label="Progress step"><span id="gsu">lb</span> of progress</span></label>
+  <label class="chk"><input type="checkbox" id="r_goal"><span>Reaching the target</span></label>
+  <label class="chk" id="rpr"><input type="checkbox" id="r_pr"><span>A new personal best</span></label>
+  <label class="chk" id="rst"><input type="checkbox" id="r_steady"><span>Holding steady for 4 check-ins (within the step above)</span></label>
+  <label class="chk"><input type="checkbox" id="r_streak"><span><input id="gst" type="number" min="2" max="52" class="mini" aria-label="Streak weeks">-week check-in streak</span></label>
+  <label class="chk"><input type="checkbox" id="r_workouts"><span><input id="gw" type="number" min="1" max="14" class="mini" aria-label="Workouts per week">or more workouts in a week</span></label>
+  <label class="chk"><input type="checkbox" id="r_photos"><span>Before and after photos</span></label>
+  <label class="chk"><input type="checkbox" id="r_quote"><span>A new quote from their check-in</span></label>
+ </fieldset>
+ <label>Goal description shown on posts<input id="gd" placeholder="e.g. Lose fat, keep strength"></label>
+ <h3 style="font-size:24px">Contact, for reminders and notifications</h3>
+ <div class="g2"><label>Email<input id="ge" type="email" autocomplete="off" placeholder="client@email.com"></label><label>Mobile for texts<input id="gp" type="tel" autocomplete="off" placeholder="+1 555 123 4567"></label></div>
+ <button class="pri">Save</button><p id="gmsg" class="msg" role="status"></p>
+</form></dialog>
+
+<style>
+.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);align-items:start}
+.hist{display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surf);border-radius:14px;padding:8px}
+.hr img,.hr .ph{width:56px;height:70px;object-fit:cover;border-radius:10px;background:var(--line)}
+.hr b{white-space:nowrap}
+.thumb{max-width:120px;border-radius:10px;display:block}
+@media(max-width:760px){.ck{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-checkin" class="band hide">
+ <div class="ck">
+  <form id="ckf" class="form">
+   <h2 style="grid-column:1/-1;font-size:38px">Log a check-in</h2>
+   <label style="grid-column:1/-1">Client<select id="kc"></select></label>
+   <label>Date<input id="kd" type="date" required></label>
+   <label><span id="kwn">Weight</span><input id="kw" type="number" step="0.1" inputmode="decimal" required></label>
+   <label id="kvl" class="hide"><span id="kvn">Value</span><input id="kv" type="number" step="any" inputmode="decimal"></label>
+   <label>Workouts this week<input id="kx" type="number" min="0" max="14" inputmode="numeric" value="4"></label>
+   <label>Progress photo<input id="kp" type="file" accept="image/*"></label>
+   <img id="kpv" class="thumb hide" alt="Selected photo">
+   <label style="grid-column:1/-1">Client's words (optional)<textarea id="kn" rows="3" placeholder="How did this week feel? Used for spotlight posts."></textarea></label>
+   <button class="pri" style="grid-column:1/-1">Save check-in</button>
+   <p id="kmsg" class="msg" style="grid-column:1/-1" role="status"></p>
+  </form>
+  <div><h2 style="font-size:32px" id="hh">History</h2><p class="mut" style="margin:2px 0 0">Entries marked “from client” came through their link.</p><div id="hist" class="hist" style="margin-top:12px"></div>
+   <h2 style="font-size:32px;margin-top:24px">Progress photos</h2><p class="mut" style="margin:2px 0 10px">Photos your client sent plus check-in photos. Tick two to compare them or use them in a before/after post.</p>
+   <div class="row" style="margin-bottom:10px"><button id="gcmp" disabled>Compare selected</button></div><div id="gal" class="pgrid"></div></div>
+ </div>
+</section>
+<dialog id="cmpd" class="dlg" style="width:min(920px,calc(100vw - 20px))"><div class="dlgin">
+ <div class="dlgtop"><h2 style="font-size:30px">Compare</h2><button id="cmpx" type="button">Close</button></div>
+ <div class="cmp"><figure><img id="cmpa" alt="Earlier photo"><figcaption id="cmpat"></figcaption></figure><figure><img id="cmpb" alt="Later photo"><figcaption id="cmpbt"></figcaption></figure></div>
+ <div class="row"><button class="pri" id="cmpuse">Use for before/after post</button></div><p id="cmpm" class="msg" role="status"></p>
+</div></dialog>
+
+<style>
+.mc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:10px 14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.mc .mut{display:block;font-size:13px}
+.dots{display:grid;grid-template-columns:repeat(7,26px);gap:4px}
+.dt{height:26px;border-radius:7px;background:var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mut)}
+.dt.on{background:#1b7f4a;color:#fff}.dt.mostly{background:var(--or);color:#1a1207}.dt.off{background:#c62828;color:#fff}
+.mrows{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;background:var(--bg);border-radius:12px;padding:10px}
+.mrow textarea{grid-column:1/-1}.mrow .mx{justify-self:start}
+.mlog{display:grid;gap:6px;padding:10px 0 4px}
+.mlog div{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}
+.mpi{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.mpi.on{background:color-mix(in srgb,var(--blue) 8%,transparent);border-radius:10px;padding:10px}
+@media(max-width:760px){.mc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-meals" class="band hide">
+ <h2 style="font-size:44px">Meals</h2>
+ <p class="mut" style="margin:4px 0 0">Build meal plans once, assign them to clients, and see how each client is eating day by day. Clients see their plan and log each day on their check-in page.</p>
+ <div class="panel" style="margin-top:16px"><h2>Clients</h2><p class="mut" style="margin:0">Last 7 days: <span class="dt on" style="display:inline-grid;width:18px;height:18px">✓</span> on plan · <span class="dt mostly" style="display:inline-grid;width:18px;height:18px">~</span> mostly · <span class="dt off" style="display:inline-grid;width:18px;height:18px">✕</span> off plan · grey = not logged</p><div id="mct"></div></div>
+ <div class="grid2">
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Meal plans</h2><button class="pri" id="mnew">New plan</button></div><div id="mpl"></div></div>
+  <div class="panel"><form id="mef" style="display:grid;gap:12px">
+   <h2 id="met">New meal plan</h2>
+   <label>Plan name<input id="men" required placeholder="e.g. Fat loss, 1,800 kcal"></label>
+   <div class="g2"><label>Calories<input id="mek" type="number" min="0" inputmode="numeric"></label><label>Protein (g)<input id="mep" type="number" min="0" inputmode="numeric"></label><label>Carbs (g)<input id="mec" type="number" min="0" inputmode="numeric"></label><label>Fat (g)<input id="mefat" type="number" min="0" inputmode="numeric"></label><label>Water (L)<input id="mew" type="number" min="0" step="0.1" inputmode="decimal"></label></div>
+   <div class="lbl" style="margin:0">Meals</div><div id="mer" class="mrows"></div><button type="button" id="meadd" style="justify-self:start">Add a meal</button>
+   <label>Notes for the client<textarea id="meno" rows="3" placeholder="e.g. Swap rice for potatoes any day. Eat your protein first."></textarea></label>
+   <div class="row"><button class="pri">Save plan</button><button type="button" id="medup">Duplicate</button><button type="button" id="medel">Delete</button></div><p id="memsg" class="msg" role="status"></p>
+  </form></div>
+ </div>
+</section>
+
+<section id="v-plan" class="band hide">
+ <h2 style="font-size:44px">Content plan</h2>
+ <p class="mut" style="margin:4px 0 16px">Line up client wins across the week so you always have something real to post.</p>
+ <form id="pf" class="form">
+  <label>Client<select id="pc"></select></label>
+  <label>Template<select id="pt"></select></label>
+  <label>Date<input id="pdt" type="date" required></label>
+  <button class="pri">Add to plan</button>
+ </form>
+ <div class="panel" style="margin-top:16px"><h2>Batch save for posting</h2><p class="mut" style="margin:0">Tick the posts you want, save all the images to your phone at once, then work down the list: copy each caption, post, and tap Posted.</p>
+  <div class="row"><button id="bsel">Select all ready</button><button class="pri" id="bsave">Prepare selected</button><button id="bcap">Copy all captions</button></div><p id="bmsg" class="msg" role="status"></p></div>
+ <div class="grid2">
+  <div class="panel"><h2>Upcoming</h2><div id="pu"></div></div>
+  <div class="panel"><h2>Posted</h2><div id="pp"></div></div>
+ </div>
+</section>
+
+<section id="v-brand" class="band hide">
+ <h2 style="font-size:44px">Your brand</h2>
+ <p class="mut">Every post, and your clients' check-in page, uses these.</p>
+ <form id="bf" class="form">
+  <label>Coach name<input id="bn"></label>
+  <label>Handle<input id="bh" placeholder="@yourname"></label>
+  <label>Main color<input id="bc" type="color" style="padding:4px"></label>
+  <label>Accent color<input id="ba" type="color" style="padding:4px"></label>
+  <label style="grid-column:1/-1">Call to action added to captions and stories<input id="bs"></label>
+  <button class="pri">Save brand</button>
+ </form>
+</section>
+
+<style>
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:4px}
+.pl{background:var(--bg);border-radius:18px;padding:18px;display:grid;gap:8px;border-top:4px solid var(--blue)}
+.pl b{font:800 44px/1 "Barlow Condensed",sans-serif}.pl.best{border-color:var(--or)}
+</style>
+<section id="v-account" class="band hide">
+ <h2 style="font-size:44px">Account</h2>
+ <div class="panel" style="margin-top:14px"><h2>Your plan</h2><p id="pst" style="margin:0;font-size:17px"></p><div id="plans" class="plans"></div><div class="row" id="pact"></div><p id="pmsg" class="msg" role="status"></p></div>
+ <h2 style="font-size:34px;margin-top:28px">Sign-in and security</h2>
+ <div class="form" style="margin-top:10px">
+  <p style="grid-column:1/-1;margin:0">Signed in as <b id="ae"></b></p>
+  <label>Current password<input id="op" type="password" autocomplete="current-password"></label>
+  <label>New password<input id="np" type="password" autocomplete="new-password" minlength="8"></label>
+  <button id="cpw">Change password</button>
+  <div class="row" style="grid-column:1/-1"><button id="out">Sign out</button><button id="delacct">Delete account</button></div>
+  <p id="amsg" class="msg" style="grid-column:1/-1" role="status"></p>
+  <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><p class="mut" style="margin:0"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></p><span class="socl" aria-label="Follow Gainboard"></span></div>
+ </div>
+</section>
+
+<style>
+/* Landing (signed-out web visitors) */
+#v-land{background:var(--bg)}
+.ld-hero{background:var(--blue);color:#fff;overflow:hidden}
+.ld-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.ld-nav{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 0 10px}
+.ld-nav .mk{width:40px;height:40px;flex:none;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.ld-nav b{font:800 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.ld-nav .ld-act{margin-inline-start:auto;display:flex;gap:8px;flex:none}
+.ld-nav button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:40px;padding:0 14px;font-size:15px}
+.ld-nav button.w{background:#fff;color:var(--blue);border-color:#fff}
+.ld-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(24px,5vw,64px) 0 clamp(36px,6vw,80px)}
+.ld-hero h1{font-size:clamp(40px,6vw,66px);line-height:1;letter-spacing:-.3px}
+.ld-hero h1 em{font-style:normal;color:var(--or)}
+.ld-hero p.lead{font-size:clamp(17px,2vw,20px);line-height:1.5;margin:18px 0 26px;max-width:36em;opacity:.95}
+.ld-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ld-cta .go{background:var(--or);border-color:var(--or);color:#1a1207;min-height:52px;padding:0 24px;font-size:17px}
+.ld-cta .gh{background:transparent;color:#fff;border-color:rgba(255,255,255,.55);min-height:52px}
+.ld-note{font-size:14px;opacity:.85;margin-top:12px}
+.ld-art{position:relative;aspect-ratio:6/5;max-width:600px;width:100%;justify-self:center}
+.ld-art img{position:absolute;width:52%;aspect-ratio:4/5;border-radius:18px;box-shadow:0 30px 60px -20px rgba(5,15,40,.6);background:#1b2330}
+.ld-art img:first-child{left:1%;top:2%;transform:rotate(-4deg)}
+.ld-art img:nth-child(2){right:1%;bottom:5%;transform:rotate(4deg)}
+.ld-art figcaption{position:absolute;left:0;bottom:-18px;font-size:12px;opacity:.75}
+.ld-sec{padding:clamp(40px,6vw,80px) 0}
+.ld-sec h2{font-size:clamp(34px,4.5vw,48px)}
+.ld-sec .sub{color:var(--mut);font-size:18px;max-width:40em;margin:10px 0 26px}
+.ld-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ld-step{background:var(--surf);border-radius:20px;padding:22px;border-top:5px solid var(--blue)}
+.ld-step:last-child{border-color:var(--or)}
+.ld-step h3{font-size:28px;margin-bottom:6px}
+.ld-step p{margin:0;color:var(--mut)}
+.ld-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}
+.ld-feat div{border-left:3px solid var(--or);padding-left:14px}
+.ld-feat b{display:block;font-size:18px;margin-bottom:4px}
+.ld-feat span{color:var(--mut)}
+.ld-band{background:var(--surf)}
+.ld-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.ld-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ld-list li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:17px}
+.ld-list li::before{content:"";width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.ld-phone{justify-self:center;width:min(300px,100%);background:var(--bg);border:10px solid #16202c;border-radius:36px;padding:16px;display:grid;gap:10px;box-shadow:0 24px 50px -24px rgba(10,20,40,.5)}
+.ld-phone .h{background:var(--blue);color:#fff;border-radius:16px;padding:14px;box-shadow:inset 0 -5px 0 var(--or)}
+.ld-phone .h b{font:800 26px/1 "Barlow Condensed",sans-serif;display:block}
+.ld-phone .f{background:var(--surf);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.ld-phone .f b{color:var(--ink);float:right}
+.ld-phone .tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.ld-phone .tb span{font-size:11px;font-weight:700;text-align:center;padding:6px 2px;border-radius:8px;background:var(--surf);color:var(--mut)}.ld-phone .tb span.on{background:var(--blue);color:#fff}
+.ld-phone .s{background:var(--blue);color:#fff;text-align:center;border-radius:12px;padding:11px;font-weight:700}
+.ld-plans{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.ld-plans>.ld-plan{flex:0 1 400px}.ld-plans>p{flex-basis:100%}
+.ld-center h2,.ld-center .sub{text-align:center;margin-inline:auto}.ld-center .ld-plans>p{text-align:center}
+.ld-plan{background:var(--surf);border-radius:22px;padding:24px;display:grid;gap:12px;align-content:start;border:2px solid var(--line)}
+.ld-plan.best{border-color:var(--or);box-shadow:0 18px 40px -24px rgba(255,122,26,.6)}
+.ld-plan h3{font-size:30px}
+.ld-plan .pr{font:800 56px/1 "Barlow Condensed",sans-serif}.ld-plan .pr small{font:500 16px Inter,sans-serif;color:var(--mut)}
+.ld-plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ld-plan li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.ld-plan li::before{content:"✓";color:var(--blt);font-weight:800}
+.ld-plan button{min-height:50px;font-size:17px}
+.ld-faq{max-width:820px;display:grid;gap:10px}
+.ld-faq details{background:var(--surf);border-radius:14px;padding:4px 18px}
+.ld-faq summary{cursor:pointer;font-weight:700;font-size:17px;padding:12px 0;min-height:44px}
+.ld-faq p{margin:0 0 14px;color:var(--mut)}
+.ld-end{background:var(--blue);color:#fff;text-align:center}
+.ld-end h2{color:#fff}
+.ld-foot{align-items:center;padding:24px max(4vw,16px) max(24px,env(safe-area-inset-bottom));max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mut)}
+.socl{display:flex;gap:10px;align-items:center}
+.socl a{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);color:var(--mut);transition:.15s}
+.socl a:hover,.socl a:focus-visible{color:#fff;background:var(--blt);border-color:var(--blt)}
+.socl svg{width:18px;height:18px;fill:currentColor}
+.ld-foot .socl{margin-left:auto}
+.ld-foot button{min-height:auto;padding:0;border:0;background:none;color:var(--blt);font-weight:600;font-size:14px}
+#authd{border:0;border-radius:22px;padding:0;background:var(--surf);color:var(--ink);width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 20px)}
+#authd::backdrop{background:rgba(8,14,24,.6)}
+#authd .form{background:transparent}
+.aplan{background:color-mix(in srgb,var(--or) 16%,transparent);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+@media(max-width:860px){.ld-grid,.ld-two{grid-template-columns:minmax(0,1fr)}.ld-art{max-width:420px}.ld-steps,.ld-feat{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.ld-nav b{font-size:20px}.ld-nav button{padding:0 10px}.hide-sm{display:none}}
+</style>
+<section id="v-land" class="hide">
+ <div class="ld-hero"><div class="ld-in">
+  <nav class="ld-nav" aria-label="Main">
+   <svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2456c7"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#fff"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#2456c7" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <b>Gainboard</b>
+   <div class="ld-act"><button data-go="pricing" class="hide-sm">Pricing</button><button class="w" data-auth="in">Sign in</button></div>
+  </nav>
+  <div class="ld-grid">
+   <div>
+    <h1>Turn your clients' check-ins into <em>posts that sell your coaching</em></h1>
+    <p class="lead">Clients send their weekly progress, meals and photos through a simple link. Gainboard spots their wins and turns them into branded Instagram and TikTok posts, captions included, in one tap.</p>
+    <div class="ld-cta"><button class="go" data-auth="up">Start your free trial</button><button class="gh" data-go="pricing">See plans</button></div>
+    <p class="ld-note" id="ldnote">No card needed to start your trial.</p>
+   </div>
+   <figure class="ld-art" style="margin:0"><img id="art1" alt="Example milestone post showing a client down 14 lb in 9 weeks"><img id="art2" alt="Example consistency post showing 8 weeks of check-ins"><figcaption>Example posts made in the app from sample data</figcaption></figure>
+  </div>
+ </div></div>
+
+ <div class="ld-sec"><div class="ld-in">
+  <h2>How it works</h2>
+  <p class="sub">Three steps, about two minutes a week.</p>
+  <div class="ld-steps">
+   <div class="ld-step"><h3>Send a link</h3><p>Every client gets a private check-in link. They don't need to download an app or create an account.</p></div>
+   <div class="ld-step"><h3>Clients check in</h3><p>Weight, workouts, a progress photo and how their week felt, plus a box that gives you permission to share.</p></div>
+   <div class="ld-step"><h3>Post the win</h3><p>Milestones, before and afters, spotlights and streaks show up ready to post in your colors, with a caption written for you.</p></div>
+  </div>
+ </div></div>
+
+ <div class="ld-sec ld-band"><div class="ld-in">
+  <h2>Built for busy online coaches</h2>
+  <p class="sub">Your clients' results are your best marketing. Gainboard keeps the whole coaching week in one place, and makes sure no win goes unposted.</p>
+  <div class="ld-feat">
+   <div><b>Wins, spotted for you</b><span>Gainboard flags milestones, personal bests, photo pairs, streaks and quotes as they happen.</span></div>
+   <div><b>Your brand on every post</b><span>Your colors, handle and call to action, sized for feed posts and Stories.</span></div>
+   <div><b>No more Canva evenings</b><span>Pick a template, check the caption and share. Done in under a minute.</span></div>
+   <div><b>Permission built in</b><span>Clients see the exact post and give it a thumbs up before you share it.</span></div>
+   <div><b>Post 10 wins in minutes</b><span>Plan your week, save every approved image to your phone at once, and copy each caption as you go.</span></div>
+   <div><b>One inbox for everything</b><span>Reply to check-ins, answer messages and nudge late clients by email or text, all from one screen.</span></div>
+   <div><b>Meal plans clients actually follow</b><span>Build a plan once, assign it to any client, and see who stayed on track each day.</span></div>
+   <div><b>Progress photos, organized</b><span>Clients send photos any time. Compare two side by side and turn them into a before and after in one tap.</span></div>
+   <div><b>Goals that fit each client</b><span>Weight, strength or any number you choose, with your own rules for what counts as a win.</span></div>
+  </div>
+ </div></div>
+
+ <div class="ld-sec"><div class="ld-in ld-two">
+  <div>
+   <h2>Your clients win too</h2>
+   <p class="sub">A weekly check-in builds the habit that gets results, and it takes them less than a minute.</p>
+   <ul class="ld-list">
+    <li>A quick weekly check-in that keeps them accountable</li>
+    <li>Their own progress page with change since day one, check-ins sent and workouts logged</li>
+    <li>Their meal plan on their phone, with a 10-second daily food log</li>
+    <li>Progress photos sent privately to you, whenever they like</li>
+    <li>Replies from you on every check-in, plus wins sent just to them</li>
+    <li>Getting celebrated in public, but only when they've said yes</li>
+    <li>Nothing to install: it works in any phone browser</li>
+   </ul>
+  </div>
+  <div class="ld-phone" aria-hidden="true">
+   <div class="h"><span style="font-size:13px;opacity:.9">Weekly check-in with your coach</span><b>How was your week?</b></div>
+   <div class="tb"><span class="on">Check-in</span><span>Meals</span><span>Photos</span><span>Messages</span></div>
+   <div class="f">Weight <b>154 lb</b></div><div class="f">Workouts this week <b>4</b></div><div class="f">Progress photo <b>Added</b></div><div class="f">OK to share my progress <b>Yes</b></div>
+   <div class="s">Send check-in</div>
+  </div>
+ </div></div>
+
+ <div class="ld-sec ld-band ld-center" id="ld-pricing"><div class="ld-in">
+  <h2>Simple plans</h2>
+  <p class="sub" id="ldpsub">Every feature on every plan. Cancel any time from your account.</p>
+  <div class="ld-plans" id="ldplans"><p class="mut">Loading plans…</p></div>
+ </div></div>
+
+ <div class="ld-sec"><div class="ld-in">
+  <h2 style="margin-bottom:20px">Questions coaches ask</h2>
+  <div class="ld-faq">
+   <details><summary>Do my clients need an account or an app?</summary><p>No. Each client gets a private link that works in any phone browser. They type their name the first time and that's it.</p></details>
+   <details><summary>Does it post to Instagram or TikTok for me?</summary><p>You stay in control. Tap Share and your phone's share sheet opens, so you can post to Instagram, TikTok or anywhere else, or save the image to your photos.</p></details>
+   <details><summary>How does client permission work?</summary><p>Clients tick "My coach may share my progress" on their check-in page. You can also send them the exact post to approve with a thumbs up. Until they say yes, Gainboard won't let you share or copy it.</p></details>
+   <details id="ldtrial"><summary>What happens after the free trial?</summary><p>Pick a plan to keep editing. If you don't, nothing is deleted: you can still see everything, and your clients' check-in links keep working.</p></details>
+   <details><summary>Can I give clients meal plans?</summary><p>Yes. Build a plan with daily targets and meals, assign it to any client, and they'll see it on their phone. Each day they mark how it went and which meals they ate, and you see a 7-day view for every client.</p></details>
+   <details><summary>Can I cancel any time?</summary><p>Yes. Go to Account, then Manage billing, and cancel in a couple of taps. Your plan stays active until the end of the period you've paid for.</p></details>
+   <details><summary>Is my clients' data private?</summary><p>Only you can see your clients' check-ins. Photos are stored at long private links that aren't listed anywhere. You can delete a client, a check-in or your whole account whenever you like. See the <a href="/privacy.html">privacy policy</a>.</p></details>
+  </div>
+ </div></div>
+
+ <div class="ld-sec ld-end"><div class="ld-in">
+  <h2>Ready to show off your clients' results?</h2>
+  <p style="font-size:18px;opacity:.92;margin:12px auto 24px;max-width:34em" id="ldend">Set up in five minutes. Send your first check-in link today.</p>
+  <div class="ld-cta" style="justify-content:center"><button class="go" data-auth="up">Start your free trial</button><button class="gh" data-auth="in">Sign in</button></div>
+ </div></div>
+ <footer class="ld-foot"><span>© <span id="yr"></span> Gainboard</span><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><button data-auth="in">Sign in</button><span class="socl" aria-label="Follow Gainboard"></span></footer>
+</section>
+
+<dialog id="authd"><div id="authslot" style="padding:6px"><div style="display:flex;justify-content:flex-end;padding:8px 8px 0"><button type="button" id="authx" aria-label="Close">Close</button></div><p id="aplan" class="aplan hide" style="margin:0 18px"></p></div></dialog>
+
+<style>
+#v-auth{max-width:460px;padding-top:max(40px,env(safe-area-inset-top))}
+.alogo{display:flex;align-items:center;gap:16px;font-size:44px;line-height:.92;color:var(--ink)}.alogo .mk{width:88px;height:88px;flex:none}.alogo span span{color:var(--blt)}
+</style>
+<section id="v-auth" class="band hide">
+ <h1 class="alogo"><svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2456c7"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#fff"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#2456c7" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Gain<span>board</span></span></h1>
+ <p class="mut" style="font-size:17px;margin:6px 0 22px">Turn your clients' check-ins into posts worth sharing.</p>
+ <form id="af" class="form" style="grid-template-columns:minmax(0,1fr)">
+  <h2 id="at" style="font-size:32px">Sign in</h2>
+  <label id="aeml">Email<input id="aem" type="email" autocomplete="email" required></label>
+  <label id="apwl">Password<input id="apw" type="password" autocomplete="current-password" minlength="8" required></label>
+  <button class="pri" id="ab">Sign in</button>
+  <p id="aerr" class="msg" role="status"></p>
+  <button type="button" id="afg" style="border:0;background:none;color:var(--blt);justify-self:start;padding:0">Forgot password?</button>
+  <button type="button" id="asw">New here? Create an account</button>
+  <p class="mut" style="margin:0" id="alegal">By continuing you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+ </form>
+</section>
+
+<style>
+#v-client{--cb:var(--blue);--ca:var(--or);max-width:760px}
+.chead{background:var(--cb);color:#fff;border-radius:22px;padding:22px;display:grid;gap:4px;box-shadow:inset 0 -6px 0 var(--ca)}
+.chead h1{font-size:clamp(38px,8vw,52px)}
+.prev{background:var(--or);color:#1a1207;font-weight:700;padding:10px 14px;border-radius:12px;margin:12px 0 0}
+.ctabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0}
+.ctabs button{padding:0 6px;font-size:15px}
+.ctabs button[aria-pressed=true],.seg3 button[aria-pressed=true]{background:var(--cb);border-color:var(--cb);color:#fff}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.md{border-radius:10px;padding:6px 2px;text-align:center;font-size:12px;background:var(--surf);color:var(--mut);font-weight:600}
+.md.on{background:#1b7f4a;color:#fff}.md.mostly{background:var(--or);color:#1a1207}.md.off{background:#c62828;color:#fff}
+.mp{background:var(--surf);border-radius:16px;padding:16px;display:grid;gap:10px}
+.mp .tg{display:flex;flex-wrap:wrap;gap:6px}.mp .tg span{background:var(--bg);border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.mp .ml{border-top:1px solid var(--line);padding-top:10px}.mp .ml b{display:block}.mp .ml p{margin:2px 0 0;white-space:pre-wrap;color:var(--mut)}
+.share{background:var(--surf);border-radius:16px;padding:14px;display:grid;gap:10px}
+.share img{width:100%;max-width:420px;border-radius:12px;display:block}
+.share .cap{white-space:pre-wrap;margin:0;font-size:15px;max-height:9.5em;overflow:auto;background:var(--bg);border-radius:10px;padding:10px}
+.cstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+</style>
+<section id="v-client" class="band hide">
+ <div class="chead"><span id="cc1" style="font-weight:600;opacity:.9">Weekly check-in</span><h1 id="cc2">Check in with your coach</h1><span id="cc3" style="opacity:.9"></span></div>
+ <p id="cprev" class="prev hide">Preview: this is what your client sees. Sending is turned off for you. <a href="#home" style="color:inherit">Back to the studio</a></p>
+ <div class="cstat tiles" id="cst"></div>
+ <div id="cfrom" class="hide"><h2 style="font-size:30px;margin:6px 0 10px">From your coach</h2><div id="cfl" class="hist"></div></div>
+ <div class="ctabs" id="ctabs" role="group" aria-label="Sections"><button type="button" data-ct="check" aria-pressed="true">Check-in</button><button type="button" data-ct="meals" aria-pressed="false">Meals</button><button type="button" data-ct="photos" aria-pressed="false">Photos</button><button type="button" data-ct="msgs" aria-pressed="false">Messages</button></div>
+ <div id="ct-check">
+ <form id="cf" class="form">
+  <label style="grid-column:1/-1">Your name<input id="cn" required autocomplete="name"></label>
+  <label>Date<input id="cd" type="date" required></label>
+  <label><span id="cwn">Weight</span><input id="cw" type="number" step="0.1" inputmode="decimal" required></label>
+  <label id="cvl" class="hide"><span id="cvn">Value</span><input id="cv" type="number" step="any" inputmode="decimal"></label>
+  <label>Unit<select id="cu"><option>lb</option><option>kg</option></select></label>
+  <label>Workouts this week<input id="cx" type="number" min="0" max="14" inputmode="numeric" value="4"></label>
+  <label style="grid-column:1/-1">Progress photo (optional)<input id="cp" type="file" accept="image/*"></label>
+  <img id="cpv" class="thumb hide" alt="Selected photo">
+  <label style="grid-column:1/-1">How did this week feel? (optional)<textarea id="cnote" rows="3"></textarea></label>
+  <label class="chk" style="grid-column:1/-1;background:var(--bg)"><input type="checkbox" id="cshare"><span>My coach may share my progress on social media</span></label>
+  <button class="pri" style="grid-column:1/-1" id="csend">Send check-in</button>
+  <p id="cmsg" class="msg" style="grid-column:1/-1" role="status"></p>
+ </form>
+ <h2 style="font-size:30px;margin-top:24px">Your check-ins</h2>
+ <div id="chist" class="hist" style="margin-top:10px"><p class="mut">Nothing sent yet.</p></div>
+ </div>
+ <div id="ct-meals" class="hide">
+  <div id="mplan"></div>
+  <form id="mlf" class="form" style="margin-top:14px">
+   <h2 style="grid-column:1/-1;font-size:28px">Log your eating</h2>
+   <label>Day<input id="mld" type="date" required></label>
+   <div style="grid-column:1/-1"><div class="lbl">How did the day go?</div><div class="seg3" id="mla"><button type="button" data-a="on">On plan</button><button type="button" data-a="mostly">Mostly</button><button type="button" data-a="off">Off plan</button></div></div>
+   <div id="mlm" style="grid-column:1/-1;display:grid;gap:6px"></div>
+   <label>Calories (optional)<input id="mlk" type="number" min="0" inputmode="numeric"></label>
+   <label>Protein in grams (optional)<input id="mlp" type="number" min="0" inputmode="numeric"></label>
+   <label style="grid-column:1/-1">Notes (optional)<textarea id="mln" rows="2" placeholder="What did you eat? How hungry were you?"></textarea></label>
+   <button class="pri" style="grid-column:1/-1">Save this day</button><p id="mlmsg" class="msg" style="grid-column:1/-1" role="status"></p>
+  </form>
+  <h2 style="font-size:26px;margin-top:20px">Last 14 days</h2><div id="mlh" class="mdays" style="margin-top:8px"></div>
+ </div>
+ <div id="ct-photos" class="hide">
+  <form id="phf" class="form">
+   <h2 style="grid-column:1/-1;font-size:28px">Send a progress photo</h2>
+   <label style="grid-column:1/-1">Photo<input id="phi" type="file" accept="image/*"></label><img id="phv" class="thumb hide" alt="Selected photo">
+   <label>Pose<select id="php"><option>Front</option><option>Side</option><option>Back</option><option>Other</option></select></label>
+   <label>Note (optional)<input id="phn" placeholder="e.g. Morning, before breakfast"></label>
+   <button class="pri" style="grid-column:1/-1" id="phs">Send to my coach</button><p id="phm" class="msg" style="grid-column:1/-1" role="status"></p>
+  </form>
+  <p class="mut">Only your coach sees these. They'll ask you before sharing anything publicly.</p>
+  <div id="phg" class="pgrid"></div>
+ </div>
+ <div id="ct-msgs" class="hide">
+ <h2 style="font-size:30px;margin-top:8px">Messages</h2>
+ <div id="cthread" class="thread" style="margin-top:10px"></div>
+ <form id="cmf" class="row" style="margin-top:10px;align-items:end"><label style="flex:1 1 240px">Message your coach<textarea id="cmt" rows="2"></textarea></label><button class="pri">Send</button></form><p id="cmm" class="msg" role="status"></p>
+ </div>
+ <p class="mut" style="margin-top:28px;font-size:13px"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></p>
+</section>
+</main>
+
+<script id="app">
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const ago=s=>Math.round((pd(today())-pd(s))/864e5);
+const fmtD=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtW=s=>{const n=ago(s);return n===0?'Today':n===-1?'Tomorrow':pd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const CFG=window.PROOF_CONFIG||{};
+const API=String(CFG.apiBase||'').replace(/\/$/,'');
+const PUBLIC=String(CFG.publicUrl||API||location.origin).replace(/\/$/,'');
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const LANDING=!NATIVE||CFG.nativePurchaseLinks===true;
+const rid=(n=16)=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+const BLUE='#2456c7',ORANGE='#ff7a1a',SLATE='#1b2330';
+const TPL=[['milestone','Milestone'],['beforeafter','Before / after'],['spotlight','Spotlight'],['streak','Consistency']];
+const tplName=t=>(TPL.find(x=>x[0]===t)||[,''])[1];
+const safeImg=u=>typeof u==='string'&&/^(\/files\/[\w-]+\.(jpg|png|webp)|data:image\/(jpeg|png|webp);base64,[\w+/=]+)$/.test(u)?u:'';
+const src=u=>{u=safeImg(u);return u.startsWith('/files/')?API+u:u};
+
+const blank=()=>({brand:{name:'',handle:'',color:BLUE,accent:ORANGE,sign:''},clients:[],plan:[],v:2});
+function norm(d){const b=blank();d=d||{};return{...b,...d,brand:{...b.brand,...(d.brand||{})},clients:(d.clients||[]).map(c=>({dir:-1,unit:'lb',checkins:[],hidden:[],ok:false,goal:'',...c,code:/^[a-z0-9]{12,}$/.test(c.code||'')?c.code:rid(16)})),plan:Array.isArray(d.plan)?d.plan:[]}}
+function sample(){
+ const t=today(),wk=n=>addD(t,-7*n-2);
+ const mk=(ws,notes,off=0)=>ws.map((w,i)=>({id:uid(),date:wk(ws.length-1-i+off),weight:w,workouts:[3,4,4,3,4,5,4,4,5,4][i],note:notes[i]||'',photo:''}));
+ return norm({sample:true,brand:{name:'',handle:'',color:BLUE,accent:ORANGE,sign:'DM me "START" to join the next 8-week block.'},clients:[
+  {id:uid(),name:'Maya R. (sample)',goal:'Lose fat, keep strength',dir:-1,unit:'lb',mealPlan:'mp-sample',checkins:mk([168,166.5,165,163.8,162,160.4,158.9,157,155.6,154],{9:'I fit back into my favourite jeans and I am deadlifting more than ever.'})},
+  {id:uid(),name:'Jordan T. (sample)',goal:'Build muscle',dir:1,unit:'lb',checkins:mk([142,142.8,143.5,144.9,145.6,146.4,147.9,149],{7:'Never thought I would actually enjoy eating this much protein.'})},
+  {id:uid(),name:'Priya S. (sample)',goal:'Get consistent',dir:-1,unit:'lb',checkins:mk([164,163.2,162.5,161,160.1,158],{5:'Six weeks without missing a session. A first for me.'},2)}],plan:[],
+  meals:[{id:'mp-sample',name:'Fat loss, 1,800 kcal (sample)',targets:{kcal:1800,protein:140,carbs:170,fat:60,water:3},notes:'Eat your protein first at each meal. Swap rice for potatoes any day.',meals:[
+   {name:'Breakfast',time:'7:30',foods:'Greek yogurt 250 g, berries, 30 g granola',kcal:400,protein:35},
+   {name:'Lunch',time:'12:30',foods:'Chicken breast 150 g, rice 150 g cooked, big salad',kcal:550,protein:45},
+   {name:'Snack',time:'16:00',foods:'Protein shake, apple',kcal:250,protein:30},
+   {name:'Dinner',time:'19:00',foods:'Salmon 150 g, potatoes 200 g, green veg',kcal:600,protein:35}]}]})}
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S=norm(lsGet('proof2'));
+let SUBS=[];
+let UI={client:null,tpl:'milestone',fmt:'post',view:'home',...(lsGet('proof-ui')||{})};
+const saveUI=()=>lsSet('proof-ui',UI);
+const cl=id=>S.clients.find(c=>c.id===id)||S.clients[0];
+const fn=c=>String(c.name||'').split(' ')[0]||'Client';
+const setSync=t=>{$('#sync').textContent=t};
+
+/* ---------- data layer ---------- */
+let token=lsGet('proof-token'),email=lsGet('proof-email')||'',dirty=false,writing=false,pt=0;
+async function api(path,{method='GET',body,raw}={}){
+ const h={};if(token)h.Authorization='Bearer '+token;
+ if(raw)h['Content-Type']=raw.type;else if(body!==undefined)h['Content-Type']='application/json';
+ let r;try{r=await fetch(API+path,{method,headers:h,body:raw||(body!==undefined?JSON.stringify(body):undefined)})}catch(e){const er=new Error('Can’t reach the server. Check your connection.');er.status=0;throw er}
+ let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&token&&!path.startsWith('/api/auth')){signedOut();}
+ if(!r.ok){const er=new Error(d.error||'Something went wrong.');er.status=r.status;throw er}
+ return d}
+function persist(){lsSet('proof2',S);dirty=true;clearTimeout(pt);pt=setTimeout(flush,500)}
+async function flush(){if(writing||!dirty||!token)return;writing=true;dirty=false;setSync('Saving…');
+ try{await api('/api/coach',{method:'PUT',body:{state:S}});setSync('All changes saved')}
+ catch(e){if(e.status===402){dirty=false;BILL.active=false;showBill();setSync('Read-only: choose a plan to keep editing')}else{dirty=true;setSync(e.status===0?'Offline: will save when you’re back':'Not saved: '+e.message);setTimeout(flush,15000)}}
+ writing=false;if(dirty&&!writing)setTimeout(flush,300)}
+function pubBrand(){}
+let MSGS=[],SHARES=[];
+let MEALLOGS=[],PHOTOS=[];
+function setFeed(d){SUBS=d.submissions||[];MSGS=d.messages||[];SHARES=d.shares||[];MEALLOGS=d.mealLogs||[];PHOTOS=d.photos||[]}
+async function loadSubs(){if(!token)return;try{setFeed(await api('/api/coach/submissions'));refresh()}catch(e){}}
+
+const conv=(w,f,t)=>f===t?w:f==='kg'?Math.round(w*22.0462)/10:Math.round(w/0.220462)/10;
+const subsFor=c=>c.code?SUBS.filter(s=>s.code===c.code):[];
+const WDEF={kind:'lose',label:'',unit:'',better:'up',target:null,step:4,streak:6,workouts:4,rules:{milestone:true,goal:true,pr:true,steady:true,streak:true,workouts:false,photos:true,quote:true}};
+function W(c){const w=c.win||{};return{...WDEF,kind:c.dir>0?'gain':'lose',...w,rules:{...WDEF.rules,...(w.rules||{})}}}
+const isMetric=c=>W(c).kind==='metric';
+const unitOf=c=>isMetric(c)?(W(c).unit||''):c.unit;
+const dirOf=c=>{const k=W(c).kind;return k==='lose'?-1:k==='gain'?1:k==='maintain'?0:(W(c).better==='down'?-1:1)};
+const okNum=v=>typeof v==='number'&&isFinite(v);
+const val=(c,x)=>isMetric(c)?(okNum(x.value)?x.value:null):(okNum(x.weight)&&x.weight>0?x.weight:null);
+const fmtN=v=>String(Math.round(v*10)/10);
+function ckLine(c,x){const a=[];if(okNum(x.weight)&&x.weight>0)a.push(`${fmtN(x.weight)} ${c.unit}`);if(okNum(x.value))a.push(`${W(c).label||'Value'} ${fmtN(x.value)}${unitOf(c)?' '+unitOf(c):''}`);return a.join(' · ')||'No numbers'}
+function goalText(c){const w=W(c),u=unitOf(c),t=okNum(w.target)?` to ${fmtN(w.target)} ${u}`:'';return w.kind==='lose'?'Lose weight'+t:w.kind==='gain'?'Gain weight'+t:w.kind==='maintain'?'Maintain weight':`${w.label||'Custom'}: ${w.better==='down'?'lower':'higher'} is better${t}`}
+function allCk(c){const out=c.checkins.filter(x=>!c.hidden.includes(x.id)).map(x=>({...x,src:'coach'}));
+ for(const s of subsFor(c))for(const x of(Array.isArray(s.checkins)?s.checkins:[]))if(x&&x.id&&!c.hidden.includes(x.id)&&(+x.weight>0||okNum(x.value)))out.push({...x,weight:+x.weight>0?conv(+x.weight,s.unit||c.unit,c.unit):null,value:okNum(x.value)?x.value:null,src:'client'});
+ return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+const consent=c=>!!c.ok||subsFor(c).some(s=>s.share===true);
+function photosOf(c){const a=allCk(c).filter(x=>safeImg(x.photo)).map(x=>({id:'ck-'+x.id,photo:x.photo,date:x.date,src:'checkin',pose:'',note:x.note||''}));
+ const b=PHOTOS.filter(p=>p.code===c.code&&safeImg(p.url)).map(p=>({id:p.id,photo:p.url,date:ymd(new Date(p.created)),src:'client',pose:p.pose,note:p.note,seen:p.seen}));
+ return a.concat(b).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0)}
+function stats(c){const ck=allCk(c);if(!ck.length)return null;const w=W(c),pts=ck.filter(x=>val(c,x)!==null),vs=pts.map(x=>val(c,x));
+ const fv=vs.length?vs[0]:0,lv=vs.length?vs.at(-1):0,delta=lv-fv,dir=dirOf(c),first=ck[0],last=ck.at(-1),t=okNum(w.target)?w.target:null;
+ const recent=vs.slice(-4),spread=recent.length?Math.max(...recent)-Math.min(...recent):0;
+ return{ck,pts,vs,fv,lv,delta,dir,first,last,weeks:Math.round((pd(last.date)-pd(first.date))/6048e5),prog:dir?delta*dir:0,
+  isPR:vs.length>=3&&dir!==0&&vs.slice(0,-1).every(v=>dir>0?v<lv:v>lv),
+  reached:t!==null&&vs.length>1&&dir!==0&&(dir>0?lv>=t&&fv<t:lv<=t&&fv>t),
+  steady:dir===0&&recent.length>=4&&spread<=Math.max(+w.step||0,0.1),spread,
+  photos:photosOf(c),quote:[...ck].reverse().find(x=>x.note)?.note||'',n:ck.length,work:ck.reduce((s,x)=>s+(+x.workouts||0),0)}}
+const num=(d,u)=>(d<0?'−':'+')+Math.abs(Math.round(d*10)/10)+(u?' '+u:'');
+function wins(){const out=[],recent=S.plan.filter(p=>p.status==='posted'&&ago(p.date)<=14);
+ for(const c of S.clients){const s=stats(c);if(!s)continue;const w=W(c),r=w.rules,u=unitOf(c);
+  const add=(t,sub)=>{if(!recent.some(p=>p.client===c.id&&p.tpl===t)&&!out.some(x=>x.c===c&&x.t===t))out.push({c,t,b:c.name,s:sub})};
+  if(r.goal&&s.reached)add('milestone',`Reached goal: ${fmtN(w.target)} ${u}`);
+  if(r.pr&&isMetric(c)&&s.isPR)add('milestone',`New personal best: ${fmtN(s.lv)} ${u}`);
+  if(r.milestone&&s.dir&&+w.step>0&&s.prog>=+w.step)add('milestone',`${num(s.delta,u)} in ${s.weeks} weeks`);
+  if(r.steady&&s.steady)add('milestone',`Holding steady for ${s.weeks} weeks`);
+  if(r.streak&&s.n>=(+w.streak||6))add('streak',`${s.n} weekly check-ins`);
+  if(r.workouts&&(+s.last.workouts||0)>=(+w.workouts||4))add('streak',`${s.last.workouts} workouts this week`);
+  if(r.photos&&s.photos.length>=2)add('beforeafter','Before / after photos');
+  if(r.quote&&s.quote)add('spotlight','New quote to share')}
+ return out}
+
+/* ---------- post renderer ---------- */
+const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const g=cv.getContext('2d');
+const sv=document.createElement('canvas');sv.width=1080;sv.height=1920;const g2=sv.getContext('2d');
+const F=(w,s,f='Barlow Condensed')=>`${w} ${s}px "${f}", Impact, system-ui, sans-serif`;
+const lum=h=>{const n=parseInt(String(h).slice(1),16)||0;return(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255};
+const onC=h=>lum(h)>.55?'#141b26':'#ffffff';
+const rr=(x,y,w,h,r,c=g)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+const IMG={};
+const loadImg=u=>(u=src(u))?(IMG[u]||(IMG[u]=new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u}))):Promise.resolve(null);
+function txt(t,x,y,font,col,al='left',c=g){c.font=font;c.fillStyle=col;c.textAlign=al;c.fillText(t,x,y)}
+function fit(t,w,start,maxW,f){let s=start;do{g.font=F(w,s,f)}while(g.measureText(t).width>maxW&&(s-=6)>40);return g.font}
+function wrap(t,x,y,maxW,lh,max,c=g){const ws=String(t).split(/\s+/);let line='',n=0;for(const wd of ws){const tt=line?line+' '+wd:wd;if(c.measureText(tt).width>maxW&&line){if(++n===max){c.fillText(line.replace(/\W*$/,'')+'…',x,y);return y}c.fillText(line,x,y);y+=lh;line=wd}else line=tt}if(line)c.fillText(line,x,y);return y}
+function photo(img,x,y,w,h,r=0){g.save();rr(x,y,w,h,r);g.clip();
+ if(img){const s=Math.max(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+ else{g.fillStyle='#2a3342';g.fillRect(x,y,w,h);g.strokeStyle='#313b4c';g.lineWidth=18;for(let k=-h;k<w;k+=60){g.beginPath();g.moveTo(x+k,y+h);g.lineTo(x+k+h,y);g.stroke()}txt('Add a check-in photo',x+w/2,y+h/2,F(600,34,'Inter'),'#8d97a6','center')}
+ g.restore()}
+function foot(B,col,y=1290){txt(B.handle||'',80,y,F(700,40,'Inter'),col);txt(B.name||'',1000,y,F(500,36,'Inter'),col,'right')}
+
+async function draw(c,t){
+ const B=S.brand,s=stats(c);g.textBaseline='alphabetic';
+ try{await Promise.all(['800 100px "Barlow Condensed"','700 40px Inter','500 40px Inter','600 40px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+ if(!s){g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);txt('Log a check-in first',540,675,F(800,90),'#fff','center');return}
+ const big=num(s.delta,unitOf(c)),ink=onC(B.color),wc=W(c),uu=unitOf(c);
+ if(t==='milestone'){
+  g.fillStyle=B.color;g.fillRect(0,0,1080,1350);
+  const head=(s.reached&&wc.rules.goal?'Goal reached':s.steady?'Holding steady':s.isPR&&isMetric(c)&&wc.rules.pr?'New personal best':'Client win')+' · '+fn(c)+(isMetric(c)&&wc.label?' · '+wc.label:'');
+  g.font=fit(head,600,42,920,'Inter');g.fillStyle=ink;g.textAlign='left';g.fillText(head,80,140);
+  g.font=fit(big,800,330,920);g.fillStyle=ink;g.textAlign='left';g.fillText(big,70,470);
+  txt(`in ${s.weeks} weeks`,80,590,F(800,120),ink);
+  g.font=F(500,40,'Inter');g.fillStyle=ink;wrap(c.goal||(isMetric(c)?wc.label:''),80,670,920,52,2);
+  g.fillStyle=B.accent;rr(80,780,920,370,28);g.fill();
+  const ac=onC(B.accent),ws=s.vs,lo=Math.min(...ws),hi=Math.max(...ws),sp=hi-lo||1;
+  if(ws.length){txt('Start '+fmtN(s.fv)+' '+uu,120,850,F(600,34,'Inter'),ac);txt('Now '+fmtN(s.lv)+' '+uu,960,850,F(700,34,'Inter'),ac,'right');
+  const P=ws.map((w,i)=>[130+i*(820/Math.max(1,ws.length-1)),900+(hi-w)/sp*200]);
+  g.strokeStyle=ac;g.lineWidth=10;g.lineJoin='round';g.lineCap='round';g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  for(const[x,y]of[P[0],P.at(-1)]){g.beginPath();g.arc(x,y,15,0,7);g.fillStyle=ac;g.fill()}}
+  g.fillStyle=ink;g.fillRect(80,1210,920,3);foot(B,ink);
+ }else if(t==='beforeafter'){
+  const ba=Array.isArray(c.ba)&&c.ba.length===2&&c.ba.every(x=>x&&safeImg(x.url))?c.ba:null;
+  const a=await loadImg(ba?ba[0].url:s.photos[0]?.photo),b=ba?await loadImg(ba[1].url):s.photos.length>1?await loadImg(s.photos.at(-1).photo):null;
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);photo(a,40,40,490,860,24);photo(b,550,40,490,860,24);
+  const lab=(t2,x)=>{g.font=F(700,34,'Inter');const w=g.measureText(t2).width+44;g.fillStyle=B.accent;rr(x,810,w,60,30);g.fill();txt(t2,x+22,852,F(700,34,'Inter'),onC(B.accent))};
+  if(ba){lab(fmtD(ba[0].date),64);lab(fmtD(ba[1].date),574)}else{lab(s.photos[0]?'Week 1':'Before',64);lab(b?`Week ${s.weeks+1}`:'After',574)}
+  g.fillStyle=B.color;g.fillRect(0,940,1080,410);
+  g.font=fit(big,800,210,920);g.fillStyle=ink;g.textAlign='left';g.fillText(big,70,1125);
+  txt(`${fn(c)} · ${s.weeks} weeks · ${s.work} workouts`,80,1200,F(600,42,'Inter'),ink);foot(B,ink);
+ }else if(t==='spotlight'){
+  const a=await loadImg(s.photos.at(-1)?.photo);
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);photo(a,0,0,1080,720);
+  g.fillStyle=B.accent;g.fillRect(0,720,1080,8);
+  txt('Client spotlight',80,820,F(800,60),B.accent);
+  g.font=fit(c.name,800,130,920);g.fillStyle='#fff';g.textAlign='left';g.fillText(c.name,80,945);
+  g.font=F(500,44,'Inter');g.fillStyle='#e4e9f0';wrap(s.quote?`“${s.quote}”`:`${big} in ${s.weeks} weeks.`,80,1030,920,60,3);
+  foot(B,'#aab4c2');
+ }else{
+  g.fillStyle=SLATE;g.fillRect(0,0,1080,1350);
+  txt('Consistency',80,150,F(800,60),B.accent);
+  g.font=fit(`${s.n} weeks`,800,280,920);g.fillStyle='#fff';g.textAlign='left';g.fillText(`${s.n} weeks`,72,400);
+  txt('of showing up',80,510,F(800,110),'#fff');
+  const cols=Math.min(10,Math.max(5,s.n)),sz=Math.min(130,(920-(cols-1)*14)/cols);
+  s.ck.slice(-30).forEach((x,i)=>{const X=80+(i%cols)*(sz+14),Y=590+Math.floor(i/cols)*(sz+14);g.fillStyle=B.color;rr(X,Y,sz,sz,14);g.fill();txt(String(x.workouts||0),X+sz/2,Y+sz/2+sz*.15,F(700,Math.round(sz*.42),'Inter'),ink,'center')});
+  const ly=590+Math.ceil(Math.min(30,s.n)/cols)*(sz+14)+40;
+  txt('Workouts logged each week',80,ly,F(500,34,'Inter'),'#aab4c2');
+  txt(`${c.name} · ${big}`,80,ly+70,F(700,44,'Inter'),'#fff');foot(B,'#aab4c2');
+ }
+}
+async function render(c,t,fmt){await draw(c,t);if(fmt!=='story')return cv;
+ const B=S.brand,ink=onC(B.color);g2.fillStyle=B.color;g2.fillRect(0,0,1080,1920);
+ txt(B.name||'',80,170,F(800,72),ink,'left',g2);txt(B.handle||'',80,225,F(600,38,'Inter'),ink,'left',g2);
+ g2.save();rr(40,285,1000,1250,28,g2);g2.clip();g2.drawImage(cv,40,285,1000,1250);g2.restore();
+ g2.fillStyle=B.accent;rr(80,1610,920,200,28,g2);g2.fill();g2.font=F(700,42,'Inter');g2.fillStyle=onC(B.accent);g2.textAlign='left';wrap(B.sign||'Message me to start your own results.',120,1695,840,56,2,g2);
+ return sv}
+function caption(c,t){const s=stats(c),B=S.brand;if(!s)return'';const w=W(c),u=unitOf(c),m=isMetric(c),lab=w.label||'their number';
+ const amt=`${fmtN(Math.abs(s.delta))}${u?' '+u:''}`,up=s.delta>=0,end=(B.sign?'\n\n'+B.sign:'')+'\n\n#onlinecoach #fitnesscoach #clientresults';
+ const change=s.dir===0&&!m?`holding steady within ${fmtN(s.spread)} ${u}`:`${up?'up':'down'} ${amt}${m?' on '+lab:''}`,Change=change[0].toUpperCase()+change.slice(1);
+ if(t==='milestone'){
+  if(s.reached&&w.rules.goal)return`Goal reached! ${fn(c)} just hit ${fmtN(w.target)} ${u}${m?' on '+lab:''}.\n\n${s.n} check-ins and ${s.work} workouts got them here.`+end;
+  if(s.isPR&&m&&w.rules.pr)return`New personal best for ${fn(c)}: ${fmtN(s.lv)} ${u} on ${lab}.\n\nThat's ${amt} ${up?'more':'less'} than ${s.weeks} weeks ago.`+end;
+  return`${fn(c)} is ${change} in ${s.weeks} weeks.\n\nGoal: ${c.goal||(m?lab:'feel stronger')}. Built one week at a time: ${s.n} check-ins and ${s.work} workouts logged.`+end}
+ if(t==='beforeafter')return`${Array.isArray(c.ba)&&c.ba.length===2?`${fmtD(c.ba[0].date)} vs ${fmtD(c.ba[1].date)}`:`Week 1 vs week ${s.weeks+1}`} for ${fn(c)}.\n\n${Change}, with ${s.work} workouts logged along the way. Proud of this one.`+end;
+ if(t==='spotlight')return`Client spotlight: ${c.name}.\n\n${s.quote?`"${s.quote}"\n\n`:''}${Change} in ${s.weeks} weeks so far.`+end;
+ return`${s.n} weekly check-ins in a row for ${fn(c)}.\n\n${s.work} workouts logged, ${change}. Results come from showing up.`+end}
+
+/* ---------- shared bits ---------- */
+const msg=(t,el='#msg')=>{$(el).textContent=t};
+function spark(ws){if(ws.length<2)return'<div class="sp"></div>';const lo=Math.min(...ws),sp=(Math.max(...ws)-lo)||1;
+ return`<svg class="sp" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${ws.map((w,i)=>`${(i*120/(ws.length-1)).toFixed(1)},${(32-(w-lo)/sp*28).toFixed(1)}`).join(' ')}"/></svg>`}
+const opts=(sel)=>S.clients.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
+const linkFor=c=>PUBLIC+'/#join-'+c.code;
+async function copy(t,el){try{await navigator.clipboard.writeText(t);msg('Copied.',el)}catch(e){msg('Copy blocked here. Long-press to copy: '+t,el)}}
+const sampleNote=()=>S.sample?'Sample clients are loaded so you can try everything. Remove them once you add your own.':'';
+async function shrink(file,max){const bmp=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+async function takePhoto(f,code){const c=await shrink(f,1350);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+ const d=await api(code?'/api/join/'+code+'/photo':'/api/uploads',{method:'POST',raw:blob});if(!safeImg(d.url))throw new Error('bad url');return d.url}
+async function blobB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
+/* share to social: phone = share menu with the image, desktop = save image + open the upload page */
+const SH={instagram:['Instagram','https://www.instagram.com/'],tiktok:['TikTok','https://www.tiktok.com/upload'],facebook:['Facebook','https://www.facebook.com/'],x:['X',''],more:['the app you want','']};
+const mobileShare=f=>NATIVE||(navigator.canShare&&(()=>{try{return navigator.canShare({files:[f]})}catch(e){return false}})());
+function socialShare(pl,blob,name,cap,el){
+ const lab=SH[pl][0];if(!blob){msg('One moment, the image is still being made. Try again.',el);return}
+ try{navigator.clipboard.writeText(cap).catch(()=>{})}catch(e){}
+ const file=new File([blob],name,{type:blob.type||'image/png'});
+ if(mobileShare(file)){shareImage(blob,name,cap).then(()=>msg(cap?`Pick ${lab} in the share menu. Your caption is copied, so paste it into the post.`:`Pick ${lab} in the share menu.`,el)).catch(e=>{if(!e||e.name!=='AbortError')msg('Sharing didn’t open. Use Save image instead.',el)});return}
+ const url=pl==='x'?'https://x.com/intent/post?text='+encodeURIComponent(cap.length>270?cap.slice(0,267).replace(/\s+\S*$/,'')+'…':cap):SH[pl][1];
+ if(url)window.open(url,'_blank','noopener');
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ msg(pl==='more'?'Image saved and caption copied. Upload it anywhere you like.':`Image saved and caption copied. In the ${lab} tab that opened, ${pl==='x'?'attach the image and post':'create a post, upload the image and paste the caption'}.`,el)}
+async function shareImage(blob,name,text){
+ if(NATIVE){const P=window.Capacitor.Plugins;const f=await P.Filesystem.writeFile({path:name,data:await blobB64(blob),directory:'CACHE'});await P.Share.share({title:'Client win',text,files:[f.uri],dialogTitle:'Share or save'});return'Shared.'}
+ const file=new File([blob],name,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return'Shared.'}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'Image downloaded.'}
+
+/* ---------- home ---------- */
+function renderHome(){
+ const B=S.brand,w=wins(),t=today(),mo=t.slice(0,7);
+ $('#hi').textContent=(B.name?B.name.split(' ').slice(-1)[0]+"'s week":'This week');$('#smp1').textContent=sampleNote();
+ const active=S.clients.filter(c=>{const s=stats(c);return s&&ago(s.last.date)<=21}).length;
+ const ckw=S.clients.reduce((n,c)=>n+allCk(c).filter(x=>ago(x.date)<7&&ago(x.date)>=0).length,0);
+ const posted=S.plan.filter(p=>p.status==='posted'&&p.date.startsWith(mo)).length;
+ $('#tiles').innerHTML=[[active+' / '+S.clients.length,'Active clients'],[ckw,'Check-ins, last 7 days'],[w.length,'Wins ready to post'],[posted,'Posts this month']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+ $('#hw').innerHTML=w.slice(0,5).map((x,i)=>`<div class="li"><div><b>${esc(x.b)}<span class="tag o">${esc(tplName(x.t))}</span></b><span class="mut">${esc(x.s)}</span></div><button data-w="${i}">Make post</button></div>`).join('')||'<p class="mut">No new wins yet. They appear as check-ins come in.</p>';
+ $('#hw').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=w[+b.dataset.w];UI.client=x.c.id;UI.tpl=x.t;go('studio')};
+ const nudge=S.clients.map(c=>({c,s:stats(c)})).filter(x=>!x.s||ago(x.s.last.date)>=8);
+ $('#hn').innerHTML=nudge.map(({c,s})=>`<div class="li"><div><b>${esc(c.name)}</b><span class="mut">${s?'Last check-in '+esc(ago(s.last.date))+' days ago':'No check-ins yet'}</span></div><button data-n="${esc(c.id)}">Copy reminder</button></div>`).join('')+'<p id="nmsg" class="msg"></p>';
+ if(!nudge.length)$('#hn').innerHTML='<p class="mut">Everyone checked in this week.</p>';
+ $('#hn').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const c=cl(b.dataset.n);copy(nudgeText(c),'#nmsg')};
+ const up=S.plan.filter(p=>p.status!=='posted'&&ago(p.date)<=0).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
+ $('#hu').innerHTML=up.map(p=>{const c=S.clients.find(x=>x.id===p.client);return`<div class="li"><div><span class="when">${esc(fmtW(p.date))}</span><div>${esc(c?c.name:'Removed client')} · ${esc(tplName(p.tpl))}</div></div><button data-o="${esc(p.id)}">Open</button></div>`}).join('')||'<p class="mut">Nothing planned. Add wins from the Board.</p>';
+ $('#hu').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openPlan(b.dataset.o)};
+ const rec=S.clients.flatMap(c=>allCk(c).map(x=>({c,x}))).sort((a,b)=>a.x.date<b.x.date?1:-1).slice(0,6);
+ $('#hr').innerHTML=rec.map(({c,x})=>`<div class="li"><div><b>${esc(c.name)}${x.src==='client'?'<span class="tag">from client</span>':''}</b><span class="mut">${esc(fmtD(x.date))} · ${esc(ckLine(c,x))} · ${esc(x.workouts||0)} workouts</span></div></div>`).join('')||'<p class="mut">No check-ins yet.</p>';
+}
+
+/* ---------- studio ---------- */
+let rq=0,CURBLOB=null;
+async function renderStudio(regen=true){
+ const c=cl(UI.client);
+ $('#pv').classList.toggle('hide',!c);
+ if(!c){$('#wins').innerHTML='<p class="mut">Add a client to start making posts.</p>';$('#sc').innerHTML='';return}
+ UI.client=c.id;saveUI();
+ $('#sc').innerHTML=opts(c.id);
+ $('#tpls').innerHTML=TPL.map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="${k===UI.tpl}">${l}</button>`).join('');
+ document.querySelectorAll('#fmt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===UI.fmt));
+ const w=wins();
+ $('#wins').innerHTML=w.length?w.map((x,i)=>`<button class="chip${x.c.id===c.id&&x.t===UI.tpl?' on':''}" data-w="${i}"><b>${esc(x.b)}</b><span>${esc(tplName(x.t))} · ${esc(x.s)}</span></button>`).join(''):'<p class="mut">No new wins right now.</p>';
+ $('#wins').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=w[+b.dataset.w];UI.client=x.c.id;UI.tpl=x.t;renderStudio()};
+ const cs=subsFor(c).some(s=>s.share===true);
+ $('#ok').checked=consent(c);$('#ok').disabled=cs;$('#okl').textContent=cs?`${fn(c)} gave permission on their check-in page`:`${fn(c)} approved sharing this`;
+ if(regen)$('#cap').value=caption(c,UI.tpl);
+ apStatus(c);
+ if(!$('#pd').value)$('#pd').value=nextFree();
+ $('#dim').textContent=UI.fmt==='story'?'1080 × 1920 · Instagram and TikTok story':'1080 × 1350 · Instagram and TikTok photo post';
+ const my=++rq,out=await render(c,UI.tpl,UI.fmt);if(my!==rq)return;
+ $('#pv').src=out.toDataURL('image/jpeg',.9);CURBLOB=null;out.toBlob(b=>{if(my===rq)CURBLOB=b},'image/png');$('#pv').style.aspectRatio=UI.fmt==='story'?'9/16':'4/5';
+}
+function nextFree(){let d=addD(today(),1);while(S.plan.some(p=>p.date===d&&p.status!=='posted'))d=addD(d,1);return d}
+$('#sc').onchange=e=>{UI.client=e.target.value;renderStudio()};
+$('#tpls').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;UI.tpl=b.dataset.t;saveUI();renderStudio()};
+$('#fmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;UI.fmt=b.dataset.f;saveUI();renderStudio(false)};
+$('#ok').onchange=e=>{const c=cl(UI.client);c.ok=e.target.checked;persist();msg('')};
+const sharesFor=(c,kind,tpl)=>SHARES.filter(x=>x.code===c.code&&x.kind===kind&&(!tpl||x.tpl===tpl));
+const lastApproval=(c,tpl)=>sharesFor(c,'approval',tpl).at(-1);
+const approvedPost=(c,tpl)=>{const a=lastApproval(c,tpl);return!!a&&a.status==='approved'};
+const isoD=t=>t?fmtD(ymd(new Date(t))):'';
+function apStatus(c){const a=lastApproval(c,UI.tpl),el=$('#apst');el.style.color='';
+ if(!a){el.textContent='';return}
+ if(a.status==='approved'){el.textContent=`👍 ${fn(c)} approved this post on ${isoD(a.responded)}.`;el.style.color='var(--grn,#1b7f4a)'}
+ else if(a.status==='changes'){el.textContent=`${fn(c)} asked for changes${a.note?`: “${a.note}”`:''}. Update it and ask again.`;el.style.color='var(--or)'}
+ else el.textContent=`Waiting for ${fn(c)}'s thumbs up (sent ${isoD(a.created)}).`}
+const needOk=c=>{if(consent(c)||approvedPost(c,UI.tpl))return false;msg(`Get ${fn(c)}'s OK first: tap "Ask client to approve", or tick the box if they've told you yes.`);return true};
+async function ensureSaved(){if(dirty||writing){clearTimeout(pt);let n=0;while((dirty||writing)&&n++<20){if(!writing)await flush();else await new Promise(r=>setTimeout(r,250))}}}
+async function sendShare(kind){const c=cl(UI.client);if(!c)return;if(!stats(c)){msg('Log a check-in first.');return}
+ $('#askok').disabled=$('#sendw').disabled=true;msg(kind==='approval'?`Sending to ${fn(c)} for approval…`:`Sending to ${fn(c)}…`);
+ try{await ensureSaved();const out=await render(c,UI.tpl,UI.fmt);const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.9));
+  const up=await api('/api/uploads',{method:'POST',raw:blob});
+  const d=await api('/api/coach/shares',{method:'POST',body:{code:c.code,kind,tpl:UI.tpl,fmt:UI.fmt,image:up.url,caption:$('#cap').value}});
+  await loadSubs();
+  msg((kind==='approval'?`Sent. ${fn(c)} can give it a thumbs up on their check-in page.`:`Sent to ${fn(c)}'s check-in page.`)+(d.emailed?' They were emailed a link too.':c.email?'':' Add their email (Clients → Goals & contact) to notify them automatically, or send them their link.'))}
+ catch(err){msg(err.message)}
+ $('#askok').disabled=$('#sendw').disabled=false}
+$('#askok').onclick=()=>sendShare('approval');
+$('#sendw').onclick=()=>sendShare('win');
+$('#save').onclick=async()=>{const c=cl(UI.client);if(!c||needOk(c))return;const out=await render(c,UI.tpl,UI.fmt);
+ out.toBlob(async b=>{if(!b){msg('Could not create the image.');return}
+  try{msg(await shareImage(b,`gainboard-${fn(c).toLowerCase().replace(/[^a-z0-9]+/g,'')}-${UI.tpl}-${UI.fmt}.png`,$('#cap').value))}catch(err){if(err&&err.name!=='AbortError')msg('Not shared. Long-press or right-click the preview to save it.')}},'image/png')};
+$('#sbar').onclick=e=>{const b=e.target.closest('[data-sh]');if(!b)return;const c=cl(UI.client);if(!c||needOk(c))return;
+ socialShare(b.dataset.sh,CURBLOB,`gainboard-${fn(c).toLowerCase().replace(/[^a-z0-9]+/g,'')}-${UI.tpl}-${UI.fmt}.png`,$('#cap').value,'#msg');
+ setTimeout(()=>{if(!/Logged/.test($('#msg').textContent))$('#msg').textContent+=' When it’s up, tap “Mark posted today”.'},50)};
+$('#copy').onclick=()=>{const c=cl(UI.client);if(!c||needOk(c))return;copy($('#cap').value,'#msg')};
+$('#addp').onclick=()=>{const c=cl(UI.client);if(!c)return;const d=$('#pd').value||nextFree();S.plan.push({id:uid(),date:d,client:c.id,tpl:UI.tpl,fmt:UI.fmt,status:'planned',caption:$('#cap').value});persist();$('#pd').value=nextFree();msg(`Planned for ${fmtW(d)}.`)};
+$('#mkp').onclick=()=>{const c=cl(UI.client);if(!c||needOk(c))return;const p=S.plan.find(p=>p.client===c.id&&p.tpl===UI.tpl&&p.status!=='posted');if(p){p.status='posted';p.date=today()}else S.plan.push({id:uid(),date:today(),client:c.id,tpl:UI.tpl,status:'posted'});persist();msg('Logged as posted today.');renderStudio(false)};
+function openPlan(id){const p=S.plan.find(x=>x.id===id);if(!p)return;UI.client=p.client;UI.tpl=p.tpl;go('studio');if(p.caption)$('#cap').value=p.caption}
+
+/* ---------- clients ---------- */
+function renderClients(){
+ $('#smp2').textContent=sampleNote();
+ const w=wins();
+ $('#cards').innerHTML=S.clients.map(c=>{const s=stats(c),b=w.filter(x=>x.c===c),sub=subsFor(c),last=sub.flatMap(x=>x.checkins||[]).map(x=>x.date).sort().at(-1);
+ return`<article class="cc"><div>${b.map(x=>`<span class="tag o" style="margin:0 6px 6px 0">${esc(tplName(x.t))} ready</span>`).join('')}<h3>${esc(c.name)}</h3><div class="mut">${esc(goalText(c))}${c.goal?' · '+esc(c.goal):''}</div></div>${spark(s?s.vs:[])}
+ <div class="kv"><div>Change<b>${s&&s.vs.length?esc(num(s.delta,unitOf(c))):'—'}</b></div><div>Check-ins<b>${s?s.n:0}</b></div><div>Last<b>${s?esc(fmtD(s.last.date)):'—'}</b></div></div>
+ <div class="link"><span class="dot${sub.length?' on':''}"></span>${(()=>{const L=logsFor(c).filter(l=>ago(l.date)<7),on=L.filter(l=>l.adherence==='on').length;return L.length?`Meals ${on}/7 on plan · `:''})()}${sub.length?`Checking in by link${last?' · last '+esc(fmtD(last)):''}${consent(c)?' · OK to share':''}`:'Not using their link yet'}</div>
+ <div class="row"><button data-a="goals" data-id="${esc(c.id)}">Goals &amp; contact</button><button data-a="link" data-id="${esc(c.id)}">Copy client link</button><button data-a="post" class="pri" data-id="${esc(c.id)}">Make post</button><button data-a="ck" data-id="${esc(c.id)}">Check in</button><button data-a="del" data-id="${esc(c.id)}">Remove</button></div><p class="msg" id="m-${esc(c.id)}"></p></article>`}).join('')||'<p class="mut">No clients yet. Add your first one below.</p>';
+}
+$('#cards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,c=cl(id);
+ if(b.dataset.a==='link')copy(linkFor(c),'#m-'+id);
+ else if(b.dataset.a==='goals')openGoals(id);
+ else if(b.dataset.a==='ck'){UI.client=id;go('checkin')}
+ else if(b.dataset.a==='post'){UI.client=id;go('studio')}
+ else if(b.dataset.armed){S.clients=S.clients.filter(x=>x.id!==id);S.plan=S.plan.filter(p=>p.client!==id);persist();renderClients()}
+ else{b.dataset.armed=1;b.textContent='Tap again to remove'}};
+$('#addc').onsubmit=e=>{e.preventDefault();const w=parseFloat($('#aw').value);if(!$('#an').value.trim()||isNaN(w))return;
+ const c={id:uid(),code:rid(16),name:$('#an').value.trim(),goal:$('#ag').value.trim(),dir:+$('#ad').value,unit:$('#au').value,ok:false,hidden:[],checkins:[{id:uid(),date:today(),weight:w,workouts:0,note:'',photo:''}]};
+ S.clients.push(c);S.sample=false;UI.client=c.id;saveUI();persist();e.target.reset();renderClients();openGoals(c.id)};
+
+/* ---------- goals & contact ---------- */
+let GC=null;
+function openGoals(id){const c=cl(id);if(!c)return;GC=c.id;const w=W(c);$('#gt').textContent=c.name+': goals and wins';$('#gk').value=w.kind;$('#gl').value=w.label||'';$('#gu').value=w.unit||'';$('#gb').value=w.better||'up';$('#gtg').value=okNum(w.target)?w.target:'';
+ for(const k in WDEF.rules)$('#r_'+k).checked=!!w.rules[k];$('#gs').value=w.step||4;$('#gst').value=w.streak||6;$('#gw').value=w.workouts||4;$('#ge').value=c.email||'';$('#gp').value=c.phone||'';$('#gd').value=c.goal||'';goalUI();msg('','#gmsg');$('#gdlg').showModal()}
+function goalUI(){const k=$('#gk').value,m=k==='metric';$('#gm').classList.toggle('hide',!m);$('#rpr').classList.toggle('hide',!m);$('#rst').classList.toggle('hide',k!=='maintain');$('#gsu').textContent=m?($('#gu').value||'units'):((cl(GC)||{}).unit||'lb')}
+$('#gk').onchange=goalUI;$('#gu').oninput=goalUI;$('#gx').onclick=()=>$('#gdlg').close();
+$('#gf').onsubmit=e=>{e.preventDefault();const c=cl(GC);if(!c)return;const k=$('#gk').value;
+ if(k==='metric'&&!$('#gl').value.trim()){msg('Say what to track, for example Squat.','#gmsg');return}
+ const em=$('#ge').value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg('That email doesn’t look right.','#gmsg');return}
+ const rules={};for(const r in WDEF.rules)rules[r]=$('#r_'+r).checked;const tg=parseFloat($('#gtg').value);
+ c.win={kind:k,label:$('#gl').value.trim(),unit:$('#gu').value.trim(),better:$('#gb').value,target:isNaN(tg)?null:tg,step:Math.max(0.1,parseFloat($('#gs').value)||4),streak:Math.max(2,parseInt($('#gst').value)||6),workouts:Math.max(1,parseInt($('#gw').value)||4),rules};
+ c.dir=k==='gain'?1:k==='metric'?($('#gb').value==='down'?-1:1):-1;
+ c.email=em;c.phone=$('#gp').value.trim().replace(/[^\d+]/g,'');c.goal=$('#gd').value.trim();
+ persist();$('#gdlg').close();refresh()};
+
+/* ---------- coach check-ins ---------- */
+let pending='';
+function renderCheckin(){
+ const c=cl(UI.client);$('#kc').innerHTML=opts(c&&c.id);if(!$('#kd').value)$('#kd').value=today();
+ if(!c){$('#hist').innerHTML='<p class="mut">Add a client first.</p>';return}
+ $('#hh').textContent=c.name+"'s history";renderGallery(c);const m=isMetric(c);$('#kvl').classList.toggle('hide',!m);$('#kvn').textContent=`${W(c).label||'Value'}${unitOf(c)?' ('+unitOf(c)+')':''}`;$('#kw').required=!m;$('#kwn').textContent=m?'Weight (optional)':'Weight';
+ $('#hist').innerHTML=allCk(c).reverse().map(x=>{const im=src(x.photo);return`<div class="hr">${im?`<img src="${esc(im)}" alt="">`:'<div class="ph"></div>'}<div><b>${esc(fmtD(x.date))} · ${esc(ckLine(c,x))}</b>${x.src==='client'?'<span class="tag">from client</span>':''}<div class="mut">${esc(x.workouts||0)} workouts${x.note?' · “'+esc(x.note)+'”':''}</div></div><button data-del="${esc(x.id)}" data-src="${x.src}">${x.src==='client'?'Hide':'Delete'}</button></div>`}).join('')||'<p class="mut">No check-ins yet.</p>';
+}
+$('#kc').onchange=e=>{UI.client=e.target.value;saveUI();renderCheckin()};
+$('#hist').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sure?';return}
+ const c=cl(UI.client);if(b.dataset.src==='client')c.hidden.push(b.dataset.del);else c.checkins=c.checkins.filter(x=>x.id!==b.dataset.del);persist();renderCheckin()};
+$('#kp').onchange=async e=>{const f=e.target.files[0];pending='';if(!f)return;msg('Preparing photo…','#kmsg');
+ try{pending=await takePhoto(f);$("#kpv").src=src(pending);$('#kpv').classList.remove('hide');msg('','#kmsg')}catch(err){msg('That photo could not be added. Try a JPEG or PNG.','#kmsg')}};
+$('#ckf').onsubmit=e=>{e.preventDefault();const c=cl($('#kc').value),w=parseFloat($('#kw').value),v=parseFloat($('#kv').value);if(!c)return;
+ if(isMetric(c)?isNaN(v):isNaN(w)){msg(isMetric(c)?`Enter ${W(c).label||'the value'}.`:'Enter a weight.','#kmsg');return}
+ c.checkins.push({id:uid(),date:$('#kd').value||today(),weight:isNaN(w)?null:w,value:isNaN(v)?null:v,workouts:+$('#kx').value||0,note:$('#kn').value.trim(),photo:pending});
+ pending='';$('#kw').value='';$('#kv').value='';$('#kn').value='';$('#kp').value='';$('#kpv').classList.add('hide');
+ UI.client=c.id;saveUI();persist();msg(`Saved for ${fn(c)}.`,'#kmsg');renderCheckin()};
+
+/* ---------- progress photo gallery ---------- */
+let GSEL=[];
+function renderGallery(c){const ph=photosOf(c).reverse();GSEL=GSEL.filter(id=>ph.some(p=>p.id===id));
+ const ba=(c.ba||[]).map(x=>x&&x.url);
+ $('#gal').innerHTML=ph.map(p=>`<div class="pg${GSEL.includes(p.id)?' sel':''}"><input type="checkbox" data-g="${esc(p.id)}" aria-label="Select photo from ${esc(fmtD(p.date))}" ${GSEL.includes(p.id)?'checked':''}><img src="${esc(src(p.photo))}" alt="Progress photo ${esc(fmtD(p.date))}" loading="lazy"><b>${esc(fmtD(p.date))}${p.pose?' · '+esc(p.pose):''}</b><span class="mut">${p.src==='client'?'Sent by client':'From check-in'}${ba.includes(p.photo)?' · in before/after':''}</span>${p.src==='client'?`<button data-gd="${esc(p.id)}">Delete</button>`:''}</div>`).join('')||'<p class="mut">No photos yet. Clients can send them from the Photos tab on their check-in page.</p>';
+ $('#gcmp').disabled=GSEL.length!==2;$('#gcmp').textContent=GSEL.length===2?'Compare selected':`Select ${2-GSEL.length} more to compare`;
+ if(!ph.length)$('#gcmp').textContent='Compare selected';
+ const un=ph.filter(p=>p.src==='client'&&!p.seen).map(p=>p.id);if(un.length){PHOTOS.forEach(p=>{if(un.includes(p.id))p.seen=1});api('/api/coach/photos/seen',{method:'POST',body:{ids:un}}).catch(()=>{});badge()}}
+$('#gal').addEventListener('click',async e=>{const k=e.target.closest('[data-g]');const c=cl(UI.client);if(!c)return;
+ if(k){const id=k.dataset.g;GSEL=k.checked?[...GSEL.filter(x=>x!==id),id].slice(-2):GSEL.filter(x=>x!==id);return renderGallery(c)}
+ const d=e.target.closest('[data-gd]');if(!d)return;if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Sure?';return}
+ try{await api('/api/coach/photos/'+encodeURIComponent(d.dataset.gd),{method:'DELETE'});PHOTOS=PHOTOS.filter(p=>p.id!==d.dataset.gd);renderGallery(c)}catch(err){msg(err.message,'#kmsg')}});
+$('#gcmp').onclick=()=>{const c=cl(UI.client),ph=photosOf(c),sel=ph.filter(p=>GSEL.includes(p.id));if(sel.length!==2)return;
+ $('#cmpa').src=src(sel[0].photo);$('#cmpb').src=src(sel[1].photo);$('#cmpat').textContent=fmtD(sel[0].date)+(sel[0].pose?' · '+sel[0].pose:'');$('#cmpbt').textContent=fmtD(sel[1].date)+(sel[1].pose?' · '+sel[1].pose:'');
+ $('#cmpm').textContent='';$('#cmpd').showModal()};
+$('#cmpx').onclick=()=>$('#cmpd').close();
+$('#cmpuse').onclick=()=>{const c=cl(UI.client),sel=photosOf(c).filter(p=>GSEL.includes(p.id));if(sel.length!==2)return;
+ c.ba=sel.map(p=>({url:p.photo,date:p.date}));persist();$('#cmpm').textContent='Saved. Your before/after post now uses these two photos.';renderGallery(c);
+ setTimeout(()=>{$('#cmpd').close();UI.tpl='beforeafter';go('studio')},900)};
+
+/* ---------- meals (coach) ---------- */
+let MEDIT=null;
+const plans=()=>S.meals||(S.meals=[]);
+const logsFor=c=>MEALLOGS.filter(l=>l.code===c.code);
+const ADH={on:['✓','On plan'],mostly:['~','Mostly'],off:['✕','Off plan']};
+function renderMeals(){
+ const ps=plans(),days=[...Array(7)].map((_,i)=>addD(today(),i-6));
+ $('#mct').innerHTML=S.clients.map(c=>{const L=logsFor(c),by=Object.fromEntries(L.map(l=>[l.date,l])),wk=days.map(d=>by[d]),on=wk.filter(l=>l&&l.adherence==='on').length,logged=wk.filter(Boolean).length,
+   pr=wk.filter(l=>l&&okNum(l.protein)),avgP=pr.length?Math.round(pr.reduce((a,l)=>a+l.protein,0)/pr.length):null,plan=ps.find(p=>p.id===c.mealPlan),tP=plan&&plan.targets&&plan.targets.protein;
+  return`<div class="mc"><div><b>${esc(c.name)}</b><span class="mut">${logged?`${on} of 7 days on plan · ${logged} logged`:'Nothing logged this week'}${avgP!==null?` · avg protein ${avgP} g${tP?' / '+esc(tP):''}`:''}</span></div>
+  <label style="font-size:13px">Meal plan<select data-mp="${esc(c.id)}"><option value="">No plan</option>${ps.map(p=>`<option value="${esc(p.id)}"${p.id===c.mealPlan?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="dots" aria-label="Last 7 days">${wk.map((l,i)=>`<span class="dt ${l?esc(l.adherence):''}" title="${esc(fmtD(days[i]))}: ${l?esc(ADH[l.adherence][1]):'not logged'}">${l?ADH[l.adherence][0]:esc(pd(days[i]).toLocaleDateString(undefined,{weekday:'narrow'}))}</span>`).join('')}</div>
+  <button data-mlog="${esc(c.id)}">Details</button></div><div id="mlog-${esc(c.id)}" class="mlog hide"></div>`}).join('')||'<p class="mut">Add a client first.</p>';
+ $('#mpl').innerHTML=ps.map(p=>{const n=S.clients.filter(c=>c.mealPlan===p.id).length,t=p.targets||{};return`<div class="mpi${MEDIT===p.id?' on':''}"><div><b>${esc(p.name)}</b><span class="mut" style="display:block;font-size:13px">${[t.kcal&&t.kcal+' kcal',t.protein&&t.protein+' g protein',(p.meals||[]).length+' meals'].filter(Boolean).map(esc).join(' · ')} · ${n} client${n===1?'':'s'}</span></div><button data-pe="${esc(p.id)}">Edit</button></div>`}).join('')||'<p class="mut">No plans yet. Tap New plan to build your first one.</p>';
+ if(MEDIT===null&&ps[0])editPlan(ps[0].id);else if(!ps.length&&!$('#men').value)editPlan(null)}
+function mealRowHTML(m={}){return`<div class="mrow"><label>Meal<input class="mn" value="${esc(m.name||'')}" placeholder="e.g. Breakfast"></label><label>Time<input class="mt" value="${esc(m.time||'')}" placeholder="e.g. 7:30"></label><label style="grid-column:1/-1">Foods and amounts<textarea class="mf" rows="2" placeholder="e.g. Oats 60 g, whey 30 g, banana">${esc(m.foods||'')}</textarea></label><label>Calories<input class="mk" type="number" min="0" inputmode="numeric" value="${okNum(m.kcal)?m.kcal:''}"></label><label>Protein (g)<input class="mpr" type="number" min="0" inputmode="numeric" value="${okNum(m.protein)?m.protein:''}"></label><button type="button" class="mx">Remove meal</button></div>`}
+function editPlan(id){const p=plans().find(x=>x.id===id);MEDIT=p?p.id:'';const t=(p&&p.targets)||{};
+ $('#met').textContent=p?'Edit meal plan':'New meal plan';$('#men').value=p?p.name:'';$('#mek').value=t.kcal??'';$('#mep').value=t.protein??'';$('#mec').value=t.carbs??'';$('#mefat').value=t.fat??'';$('#mew').value=t.water??'';$('#meno').value=p?p.notes||'':'';
+ $('#mer').innerHTML=(p&&p.meals&&p.meals.length?p.meals:[{name:'Breakfast'},{name:'Lunch'},{name:'Dinner'}]).map(mealRowHTML).join('');$('#medup').disabled=$('#medel').disabled=!p;msg('','#memsg')}
+const nOrNull=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+$('#meadd').onclick=()=>$('#mer').insertAdjacentHTML('beforeend',mealRowHTML());
+$('#mer').addEventListener('click',e=>{const b=e.target.closest('.mx');if(b)b.closest('.mrow').remove()});
+$('#mnew').onclick=()=>{editPlan(null);renderMealsList();$('#men').focus()};
+function renderMealsList(){const keep=MEDIT;renderMeals();MEDIT=keep}
+$('#mef').onsubmit=e=>{e.preventDefault();const name=$('#men').value.trim();if(!name)return;
+ const meals=[...document.querySelectorAll('#mer .mrow')].map(r=>({name:r.querySelector('.mn').value.trim(),time:r.querySelector('.mt').value.trim(),foods:r.querySelector('.mf').value.trim(),kcal:nOrNull(r.querySelector('.mk').value),protein:nOrNull(r.querySelector('.mpr').value)})).filter(m=>m.name||m.foods);
+ const data={name,targets:{kcal:nOrNull($('#mek').value),protein:nOrNull($('#mep').value),carbs:nOrNull($('#mec').value),fat:nOrNull($('#mefat').value),water:nOrNull($('#mew').value)},meals,notes:$('#meno').value.trim()};
+ let p=plans().find(x=>x.id===MEDIT);if(p)Object.assign(p,data);else{p={id:uid(),...data};plans().push(p)}MEDIT=p.id;persist();renderMealsList();editPlan(p.id);msg('Plan saved. Clients on this plan see the update right away.','#memsg')};
+$('#medup').onclick=()=>{const p=plans().find(x=>x.id===MEDIT);if(!p)return;const c={...clone(p),id:uid(),name:p.name+' (copy)'};plans().push(c);persist();MEDIT=c.id;renderMealsList();editPlan(c.id)};
+$('#medel').onclick=e=>{const b=e.target,p=plans().find(x=>x.id===MEDIT);if(!p)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to delete';return}
+ S.meals=plans().filter(x=>x!==p);S.clients.forEach(c=>{if(c.mealPlan===p.id)c.mealPlan=''});persist();b.dataset.armed='';b.textContent='Delete';MEDIT=null;renderMeals()};
+$('#v-meals').addEventListener('change',e=>{const s2=e.target.closest('[data-mp]');if(!s2)return;const c=cl(s2.dataset.mp);c.mealPlan=s2.value;persist();renderMealsList()});
+$('#v-meals').addEventListener('click',e=>{const pe=e.target.closest('[data-pe]');if(pe){editPlan(pe.dataset.pe);renderMealsList();return}
+ const ml=e.target.closest('[data-mlog]');if(!ml)return;const c=cl(ml.dataset.mlog),box=$('#mlog-'+CSS.escape(c.id));
+ if(!box.classList.contains('hide')){box.classList.add('hide');return}
+ const L=logsFor(c).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,14);
+ box.innerHTML=L.map(l=>`<div><b>${esc(fmtD(l.date))} · ${esc(ADH[l.adherence][1])}</b>${l.meals.length?' · ate: '+esc(l.meals.join(', ')):''}${okNum(l.kcal)?' · '+esc(l.kcal)+' kcal':''}${okNum(l.protein)?' · '+esc(l.protein)+' g protein':''}${l.note?`<br><span class="mut">“${esc(l.note)}”</span>`:''}</div>`).join('')||'<p class="mut">No days logged yet. Send them their check-in link and ask them to use the Meals tab.</p>';box.classList.remove('hide')});
+
+/* ---------- plan ---------- */
+function renderPlan(){
+ $('#pc').innerHTML=opts(UI.client);$('#pt').innerHTML=TPL.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');if(!$('#pdt').value)$('#pdt').value=nextFree();
+ const row=(p,act)=>{const c=S.clients.find(x=>x.id===p.client),rd=c&&ready(c,p);return`<div class="li"><div style="display:flex;gap:10px;align-items:start">${p.status!=='posted'?`<input type="checkbox" class="bk" data-k="${esc(p.id)}" aria-label="Select for batch" ${BSEL.has(p.id)?'checked':''} ${rd?'':'disabled'} style="width:22px;min-height:22px;height:22px;margin-top:4px;accent-color:var(--or)">`:''}<div><span class="when">${esc(fmtW(p.date))}</span><div>${esc(c?c.name:'Removed client')} · ${esc(tplName(p.tpl))}${p.status!=='posted'?(rd?`<span class="tag">${approvedPost(c,p.tpl)?'👍 approved':'OK to share'}</span>`:'<span class="tag o">needs OK</span>'):''}${p.status!=='posted'&&ago(p.date)>0?'<span class="tag o">overdue</span>':''}</div></div></div><div class="row">${act}</div></div>`};
+ const up=S.plan.filter(p=>p.status!=='posted').sort((a,b)=>a.date<b.date?-1:1),done=S.plan.filter(p=>p.status==='posted').sort((a,b)=>a.date<b.date?1:-1).slice(0,20);
+ $('#pu').innerHTML=up.map(p=>row(p,`<button data-o="${esc(p.id)}">Open</button><button data-cc="${esc(p.id)}">Copy caption</button><button data-x="${esc(p.id)}" class="pri">Posted</button><button data-r="${esc(p.id)}" aria-label="Remove">Remove</button>`)).join('')||'<p class="mut">Nothing planned yet.</p>';
+ $('#pp').innerHTML=done.map(p=>row(p,`<button data-r="${esc(p.id)}">Remove</button>`)).join('')||'<p class="mut">Posts you mark as posted show up here.</p>';
+ batchBtn();
+}
+$('#v-plan').onclick=e=>{const k=e.target.closest('.bk');if(k){k.checked?BSEL.add(k.dataset.k):BSEL.delete(k.dataset.k);PREP=null;batchBtn();return}
+ const b=e.target.closest('[data-o],[data-x],[data-r],[data-cc]');if(!b)return;
+ if(b.dataset.o)return openPlan(b.dataset.o);
+ if(b.dataset.cc){const p=S.plan.find(x=>x.id===b.dataset.cc),c=p&&cl(p.client);if(c)copy(capFor(c,p),'#bmsg');return}
+ const p=S.plan.find(x=>x.id===(b.dataset.x||b.dataset.r));if(!p)return;
+ if(b.dataset.x){p.status='posted';p.date=today();BSEL.delete(p.id)}else{S.plan=S.plan.filter(x=>x!==p);BSEL.delete(p.id)}persist();renderPlan()};
+let BSEL=new Set(),PREP=null;
+const ready=(c,p)=>consent(c)||approvedPost(c,p.tpl);
+function capFor(c,p){const a=lastApproval(c,p.tpl);return a&&a.status==='approved'&&a.caption?a.caption:(p.caption||caption(c,p.tpl))}
+function batchSel(){return S.plan.filter(p=>p.status!=='posted'&&BSEL.has(p.id)).sort((a,b)=>a.date<b.date?-1:1)}
+function batchBtn(){const n=batchSel().length;$('#bsave').textContent=PREP?`Save ${PREP.files.length} image${PREP.files.length===1?'':'s'} now`:n?`Prepare ${n} post${n===1?'':'s'}`:'Prepare selected';$('#bsave').disabled=!n&&!PREP}
+function capsText(list){return list.map((p,i)=>{const c=cl(p.client);return`${i+1}. ${c.name} (${tplName(p.tpl)})\n${capFor(c,p)}`}).join('\n\n———\n\n')}
+$('#bsel').onclick=()=>{S.plan.filter(p=>p.status!=='posted').forEach(p=>{const c=S.clients.find(x=>x.id===p.client);if(c&&ready(c,p))BSEL.add(p.id)});PREP=null;renderPlan();if(!BSEL.size)msg('Nothing is ready yet. Posts need the client’s OK first.','#bmsg')};
+$('#bcap').onclick=()=>{const l=batchSel();if(!l.length){msg('Tick some posts first.','#bmsg');return}copy(capsText(l),'#bmsg')};
+async function loadZip(){if(window.JSZip)return window.JSZip;await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return window.JSZip}
+$('#bsave').onclick=async()=>{
+ if(PREP){const{files,caps}=PREP;
+  try{if(NATIVE){const P=window.Capacitor.Plugins,uris=[];for(const f of files){const r=await P.Filesystem.writeFile({path:f.name,data:await blobB64(f),directory:'CACHE'});uris.push(r.uri)}await P.Share.share({title:'Client wins',files:uris,dialogTitle:'Save images'})}
+   else if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files})}
+   else{const Z=await loadZip(),z=new Z();files.forEach(f=>z.file(f.name,f));z.file('captions.txt',caps);const blob=await z.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`client-wins-${today()}.zip`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+   msg(`Saved ${files.length} image${files.length===1?'':'s'}. Now post them in date order: tap Copy caption on each row, paste it into Instagram or TikTok, then tap Posted.`,'#bmsg')}
+  catch(err){if(!err||err.name!=='AbortError')msg('Not saved: '+(err&&err.message||'try again'),'#bmsg')}
+  PREP=null;batchBtn();return}
+ const list=batchSel();if(!list.length)return;$('#bsave').disabled=true;const files=[];
+ try{for(let i=0;i<list.length;i++){const p=list[i],c=cl(p.client);msg(`Preparing ${i+1} of ${list.length}…`,'#bmsg');
+   const a=lastApproval(c,p.tpl),slug=fn(c).toLowerCase().replace(/[^a-z0-9]+/g,'')||'client',pre=String(i+1).padStart(2,'0');let blob,ext='png';
+   if(a&&a.status==='approved'){blob=await (await fetch(src(a.image))).blob();ext='jpg'}
+   else{const out=await render(c,p.tpl,p.fmt||'post');blob=await new Promise(r=>out.toBlob(r,'image/png'))}
+   files.push(new File([blob],`${pre}-${slug}-${p.tpl}.${ext}`,{type:ext==='jpg'?'image/jpeg':'image/png'}))}
+  PREP={files,caps:capsText(list)};msg(files.length===1?'1 image ready. Tap the button again to save it.':`${files.length} images ready. Tap the button again to save them all at once.`,'#bmsg')}
+ catch(err){msg('Could not prepare: '+err.message,'#bmsg')}
+ batchBtn()};
+$('#pf').onsubmit=e=>{e.preventDefault();if(!$('#pc').value)return;S.plan.push({id:uid(),date:$('#pdt').value,client:$('#pc').value,tpl:$('#pt').value,fmt:'post',status:'planned'});persist();$('#pdt').value=nextFree();renderPlan()};
+
+/* ---------- brand ---------- */
+function renderBrand(){const B=S.brand;$('#bn').value=B.name||'';$('#bh').value=B.handle||'';$('#bc').value=B.color||BLUE;$('#ba').value=B.accent||ORANGE;$('#bs').value=B.sign||''}
+$('#bf').onsubmit=e=>{e.preventDefault();Object.assign(S.brand,{name:$('#bn').value.trim(),handle:$('#bh').value.trim(),color:$('#bc').value,accent:$('#ba').value,sign:$('#bs').value.trim()});persist();pubBrand();go('studio')};
+
+/* ---------- account ---------- */
+function showAuth(){document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));
+ if(LANDING){$('#v-land').classList.remove('hide');loadLanding()}else $('#v-auth').classList.remove('hide')}
+if(LANDING)$('#authslot').appendChild($('#af'));
+let PLAN=null,PUB=null,landed=false;
+const planLabel=p=>p.interval==='year'?'Yearly':p.interval==='month'?'Monthly':'Plan';
+function openAuth(m,plan){PLAN=plan||null;authMode(m);if(LANDING&&!$('#authd').open)$('#authd').showModal();setTimeout(()=>(m==='reset'?$('#apw'):$('#aem')).focus(),50)}
+$('#authx').onclick=()=>$('#authd').close();
+function planNote(){const el=$('#aplan');const p=PLAN&&PUB&&PUB.plans.find(x=>x.id===PLAN);
+ if(!p||!(amode==='up'||amode==='in')){el.classList.add('hide');return}
+ const t=PUB.trialDays;el.textContent=`${planLabel(p)} plan: ${money(p.amount,p.currency)} per ${p.interval}${t?`, after your ${t}-day free trial`:''}. ${amode==='up'?'Create your account, then':'Sign in, then'} add your card securely with Stripe.`;el.classList.remove('hide')}
+async function heroArt(){const keep=S,demo=sample();demo.brand={...demo.brand,name:'Coach Dana',handle:'@dana.lifts'};demo.clients.forEach(c=>c.name=c.name.replace(' (sample)',''));
+ S=demo;try{let o=await render(demo.clients[0],'milestone','post');$('#art1').src=o.toDataURL('image/jpeg',.85);o=await render(demo.clients[1],'streak','post');$('#art2').src=o.toDataURL('image/jpeg',.85)}catch(e){}finally{if(S===demo)S=keep}}
+async function loadLanding(){if(landed)return;landed=true;$('#yr').textContent=new Date().getFullYear();heroArt();
+ try{PUB=await api('/api/public/plans')}catch(e){PUB={billing:true,trialDays:0,plans:[]}}
+ const t=PUB.trialDays,ps=PUB.plans||[],mo=ps.find(p=>p.interval==='month');
+ const feats=['Unlimited clients and check-in links','Automatic win spotting with custom goals','4 post templates, feed and Story sizes','Client approval and batch saving','Meal plans and daily food logs','Progress photo gallery and compare','Inbox for replies, messages and nudges','Your brand on every post'];
+ const fl='<ul>'+feats.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
+ if(!PUB.billing){$('#ldnote').textContent='Free to use. Create your account in seconds.';$('#ldtrial').classList.add('hide');$('#ldpsub').textContent='Every feature included.';
+  $('#ldplans').innerHTML=`<div class="ld-plan best"><h3>Free</h3><div class="pr">${esc(money(0,'usd'))}</div>${fl}<button class="pri" data-auth="up">Create your free account</button></div>`;
+  document.querySelectorAll('#v-land [data-auth="up"]').forEach(b=>{if(b.textContent.includes('trial'))b.textContent='Create your free account'});return}
+ $('#ldnote').textContent=t?`${t} days free. No card needed to start.`:'Pick a plan to get started.';
+ if(!t){document.querySelectorAll('#v-land [data-auth="up"]').forEach(b=>b.textContent='Get started');$('#ldtrial').classList.add('hide')}
+ $('#ldplans').innerHTML=ps.length?ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
+   return`<div class="ld-plan${save>0?' best':''}"><h3>${esc(planLabel(p))}${save>0?` <span class="tag o" style="vertical-align:middle">save ${save}%</span>`:''}</h3><div class="pr">${esc(money(p.amount,p.currency))} <small>per ${esc(p.interval)}</small></div>${p.interval==='year'?`<span class="mut">That's ${esc(money(Math.round(p.amount/12),p.currency))} a month</span>`:''}${fl}<button class="${save>0||ps.length===1?'pri':''}" data-lplan="${esc(p.id)}">${t?`Start ${t}-day free trial`:`Choose ${esc(planLabel(p).toLowerCase())}`}</button>${t?`<span class="mut">Card needed for this option. You're charged when the trial ends. Cancel any time.</span>`:''}</div>`}).join('')
+   +(t?`<p class="mut" style="grid-column:1/-1;margin:0">Rather try it first? <button data-auth="up" style="min-height:auto;border:0;background:none;padding:0;color:var(--blt);font-size:14px">Start your free trial without a card</button> and pick a plan later.</p>`:'')
+  :`<div class="ld-plan"><h3>Plans</h3><p class="mut" style="margin:0">Plans couldn't be loaded just now. You can still create your account and choose a plan inside the app.</p><button class="pri" data-auth="up">Create your account</button></div>`}
+$('#v-land').addEventListener('click',e=>{const b=e.target.closest('[data-auth],[data-go],[data-lplan]');if(!b)return;
+ if(b.dataset.go==='pricing')return $('#ld-pricing').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ if(b.dataset.lplan)return openAuth('up',b.dataset.lplan);openAuth(b.dataset.auth)});
+function signedOut(){$('#bill').classList.add('hide');BILL={enabled:false,active:true};token=null;lsSet('proof-token',null);try{localStorage.removeItem('proof2')}catch(e){}S=norm(null);SUBS=[];showAuth()}
+let amode='in',RESET='';
+function authMode(m){amode=m;const T={in:['Sign in','Sign in'],up:['Create your account','Create account'],forgot:['Reset your password','Email me a reset link'],reset:['Choose a new password','Save new password']}[m];
+ $('#at').textContent=T[0];$('#ab').textContent=T[1];$('#aeml').classList.toggle('hide',m==='reset');$('#aem').required=m!=='reset';
+ $('#apwl').classList.toggle('hide',m==='forgot');$('#apw').required=m!=='forgot';$('#apw').autocomplete=m==='in'?'current-password':'new-password';
+ $('#apwl').firstChild.textContent=m==='reset'?'New password':'Password';
+ $('#afg').classList.toggle('hide',m!=='in');$('#asw').textContent=m==='in'?'New here? Create an account':m==='up'?'Already have an account? Sign in':'Back to sign in';msg('','#aerr');if(typeof planNote==='function')planNote()}
+$('#asw').onclick=()=>authMode(amode==='in'?'up':'in');
+$('#afg').onclick=()=>authMode('forgot');
+$('#af').onsubmit=async e=>{e.preventDefault();$('#ab').disabled=true;msg('','#aerr');
+ try{if(amode==='forgot'){await api('/api/auth/forgot',{method:'POST',body:{email:$('#aem').value}});msg('If that email has an account, a reset link is on its way. Check your inbox and spam folder.','#aerr')}
+  else{const wasReset=amode==='reset';const d=wasReset?await api('/api/auth/reset',{method:'POST',body:{token:RESET,password:$('#apw').value}}):await api(amode==='up'?'/api/auth/signup':'/api/auth/login',{method:'POST',body:{email:$('#aem').value,password:$('#apw').value}});
+   token=d.token;email=d.email;lsSet('proof-token',token);lsSet('proof-email',email);$('#apw').value='';if(wasReset){RESET='';history.replaceState(null,'','#home');UI.view='home';authMode('in')}
+   let payErr='';
+   if(PLAN&&!wasReset){const plan=PLAN;PLAN=null;msg('Opening secure checkout…','#aerr');
+    try{const c=await api('/api/billing/checkout',{method:'POST',body:{plan}});if(/^https:\/\//.test(c.url)){location.href=c.url;return}}catch(err){payErr=err.message}
+    UI.view='account';history.replaceState(null,'','#account')}
+   if($('#authd').open)$('#authd').close();$('#v-auth').classList.add('hide');$('#v-land').classList.add('hide');await startCoach();if(payErr)msg(payErr,'#pmsg')}}
+ catch(err){msg(err.message,'#aerr')}$('#ab').disabled=false};
+
+/* ---------- plan & billing ---------- */
+let BILL={enabled:false,active:true};
+const LINKS=!NATIVE||CFG.nativePurchaseLinks===true;
+const money=(a,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,minimumFractionDigits:a%100?2:0}).format(a/100)}catch(e){return(a/100)+' '+c}};
+const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso)-Date.now())/864e5));
+async function loadBilling(){try{const d=await api('/api/me');email=d.email;BILL=d.billing||BILL;showBill();if(UI.view==='account')renderAccount()}catch(e){}}
+function showBill(){const b=BILL,el=$('#bill');if(!b.enabled||b.subscribed||!token){el.classList.add('hide');return}
+ if(!b.active)setSync('Read-only: choose a plan to keep editing');
+ const left=daysTo(b.trialEndsAt);
+ $('#billt').textContent=b.active?`${left} day${left===1?'':'s'} left in your free trial.`:'Your free trial has ended. Your data is safe, but editing is paused.';
+ $('#billb').classList.toggle('hide',!LINKS||UI.view==='account');el.classList.toggle('hide',b.active&&left>5)}
+$('#billb').onclick=()=>go('account');
+function renderAccount(){
+ $('#ae').textContent=email;showBill();const b=BILL;
+ if(!b.enabled){$('#pst').textContent='Billing isn’t switched on for this server, so every feature is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
+ const st=b.comped?'You have free access to every feature.':b.subscribed?(b.status==='past_due'?'Your last payment didn’t go through. Update your card to keep your plan.':b.cancelAtPeriodEnd?`Your plan ends on ${new Date(b.periodEnd).toLocaleDateString()}.`:`You’re on the ${b.plan||'paid'} plan${b.periodEnd?`, renewing ${new Date(b.periodEnd).toLocaleDateString()}`:''}.`)
+  :b.active?`Free trial: ${daysTo(b.trialEndsAt)} days left.`:'Your free trial has ended. Choose a plan to keep editing.';
+ $('#pst').textContent=st;
+ if(!LINKS){$('#plans').innerHTML='';$('#pact').innerHTML='';return}
+ const ps=b.plans||[],mo=ps.find(p=>p.interval==='month');
+ $('#plans').innerHTML=b.subscribed?'':ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
+  return`<div class="pl${save>0?' best':''}"><span style="font-weight:600">${p.interval==='year'?'Yearly':'Monthly'}${save>0?`<span class="tag o">save ${save}%</span>`:''}</span><b>${esc(money(p.amount,p.currency))}</b><span class="mut">per ${esc(p.interval||'period')}</span><button class="pri" data-plan="${esc(p.id)}">Choose ${p.interval==='year'?'yearly':'monthly'}</button></div>`}).join('')||'<p class="mut">No plans are set up on the server yet.</p>';
+ $('#pact').innerHTML=b.hasCustomer?'<button id="portal">Manage billing</button>':'';
+}
+async function openPay(path,body){msg('Opening secure checkout…','#pmsg');try{const d=await api(path,{method:'POST',body:body||{}});if(!/^https:\/\//.test(d.url))throw new Error('Bad link');if(NATIVE)window.open(d.url,'_blank');else location.href=d.url}catch(err){msg(err.message,'#pmsg')}}
+$('#v-account').addEventListener('click',e=>{const p=e.target.closest('[data-plan]');if(p)return openPay('/api/billing/checkout',{plan:p.dataset.plan});if(e.target.id==='portal')openPay('/api/billing/portal')});
+
+$('#hout').onclick=()=>$('#out').click();
+$('#mout').onclick=()=>{$('#moresheet').close();$('#out').click()};
+$('#out').onclick=async()=>{try{await flush();await api('/api/auth/logout',{method:'POST'})}catch(e){}signedOut()};
+$('#cpw').onclick=async()=>{try{await api('/api/me/password',{method:'POST',body:{current:$('#op').value,next:$('#np').value}});$('#op').value=$('#np').value='';msg('Password changed. Other devices are signed out.','#amsg')}catch(err){msg(err.message,'#amsg')}};
+$('#delacct').onclick=async e=>{const b=e.target;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: delete everything for good';msg('This deletes your account, clients, check-ins and photos. It cannot be undone.','#amsg');return}
+ try{await api('/api/me',{method:'DELETE'});signedOut()}catch(err){msg(err.message,'#amsg')}};
+async function startCoach(){
+ setSync('Loading…');loadBilling();go(isJoin()?'home':(hash()||UI.view));
+ try{const d=await api('/api/coach');setFeed(d);
+  if(d.state){S=norm(d.state)}else{S=lsGet('proof2')?norm(lsGet('proof2')):sample();persist()}
+  lsSet('proof2',S);setSync('All changes saved');refresh();if(UI.view==='brand')renderBrand()}
+ catch(e){if(e.status!==401)setSync('Offline: showing this device’s copy')}
+ $('#ae').textContent=email;
+}
+setInterval(()=>{if(token&&!document.hidden)loadSubs()},45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSubs();else flush()});
+
+/* ---------- inbox ---------- */
+const nudgeText=c=>`Hey ${fn(c)}, quick reminder that your weekly check-in is due. It takes a minute: ${linkFor(c)}`;
+const smsHref=(c,t)=>`sms:${c.phone}?&body=${encodeURIComponent(t)}`;
+function unreviewed(){const rv=new Set(S.reviewed||[]);return S.clients.flatMap(c=>allCk(c).filter(x=>x.src==='client'&&!rv.has(x.id)&&ago(x.date)<=60).map(x=>({c,x}))).sort((a,b)=>a.x.date<b.x.date?1:-1)}
+function unseenApprovals(){const sn=new Set(S.seenShares||[]);return SHARES.filter(x=>x.kind==='approval'&&(x.status==='approved'||x.status==='changes')&&!sn.has(x.id))}
+const unreadMsgs=()=>MSGS.filter(m=>m.sender==='client'&&!m.read_at);
+const unseenPhotos=()=>PHOTOS.filter(p=>!p.seen&&cByCode(p.code));
+function badge(){const n=unreviewed().length+unreadMsgs().length+unseenApprovals().length+unseenPhotos().length;for(const el of [$('#ibc'),$('#ibc2')]){if(!el)continue;el.textContent=n>99?'99+':n;el.classList.toggle('hide',!n||!token)}}
+function markReviewed(ids){S.reviewed=[...new Set([...(S.reviewed||[]),...ids])].slice(-3000);persist()}
+const cByCode=code=>S.clients.find(c=>c.code===code);
+function bubbles(list){return list.map(m=>`<div class="bub${m.sender==='coach'?' me':''}">${esc(m.text)}<small>${m.sender==='coach'?'You':'Client'} · ${esc(isoD(m.created))}</small></div>`).join('')}
+function renderInbox(){badge();
+ const nu=unreviewed().slice(0,40);$('#ibrall').classList.toggle('hide',!nu.length);
+ $('#ibn').innerHTML=nu.map(({c,x})=>{const all=allCk(c).filter(y=>val(c,y)!==null),i=all.findIndex(y=>y.id===x.id),prev=i>0?all[i-1]:null,v=val(c,x),ch=prev&&v!==null?` · ${num(v-val(c,prev),unitOf(c))} since last`:'',im=src(x.photo),th=MSGS.filter(m=>m.checkin_id===x.id);
+  return`<div class="ib"><div><b>${esc(c.name)}</b> <span class="mut">${esc(fmtD(x.date))} · ${esc(ckLine(c,x))}${esc(ch)} · ${esc(x.workouts||0)} workouts</span></div>${im?`<img src="${esc(im)}" alt="Progress photo from ${esc(c.name)}">`:''}${x.note?`<div class="bub">“${esc(x.note)}”</div>`:''}${th.length?`<div class="thread">${bubbles(th)}</div>`:''}
+  <textarea data-rt="${esc(x.id)}" rows="2" placeholder="Reply to ${esc(fn(c))}…" aria-label="Reply to ${esc(c.name)}"></textarea><div class="row"><button class="pri" data-reply="${esc(x.id)}" data-code="${esc(c.code)}">Send reply</button><button data-rev="${esc(x.id)}">Mark reviewed</button></div></div>`}).join('')||'<p class="mut">You’re all caught up. New client check-ins appear here.</p>';
+ const late=S.clients.map(c=>({c,s:stats(c)})).filter(o=>!o.s||ago(o.s.last.date)>=8),withEmail=late.filter(o=>o.c.email);
+ $('#ibl').innerHTML=late.map(({c,s})=>`<div class="li"><div><b>${esc(c.name)}</b><span class="mut">${s?'Last check-in '+esc(ago(s.last.date))+' days ago':'No check-ins yet'}${c.nudged?' · nudged '+esc(fmtD(c.nudged)):''}</span></div><div class="row">${c.email?`<button data-em="${esc(c.id)}">Email</button>`:''}${c.phone?`<a class="abtn" href="${esc(smsHref(c,nudgeText(c)))}">Text</a>`:''}<button data-cp="${esc(c.id)}">Copy</button></div></div>`).join('')
+  +(withEmail.length>1?`<button class="pri" id="emall" style="margin-top:10px">Email all ${withEmail.length} late clients</button>`:'')||'<p class="mut">Everyone has checked in within the last week.</p>';
+ const ap=unseenApprovals(),pend=SHARES.filter(x=>x.kind==='approval'&&x.status==='pending');
+ $('#iba').innerHTML=ap.map(a=>{const c=cByCode(a.code);return`<div class="li"><div><b>${esc(c?c.name:'Client')} ${a.status==='approved'?'approved 👍':'asked for changes'}</b><span class="mut">${esc(tplName(a.tpl))} post${a.note?` · “${esc(a.note)}”`:''}</span></div><div class="row"><button data-op="${esc(a.id)}">Open</button><button data-ds="${esc(a.id)}">Dismiss</button></div></div>`}).join('')
+  +(pend.length?`<p class="mut" style="margin:10px 0 0">Waiting on: ${pend.map(a=>esc((cByCode(a.code)||{}).name||'client')+' ('+esc(tplName(a.tpl))+')').join(', ')}</p>`:'')||'<p class="mut">No answers yet. Ask a client to approve a post from the Board.</p>';
+ const codes=[...new Set(MSGS.filter(m=>!m.checkin_id||m.sender==='client').map(m=>m.code))].filter(cByCode).sort((a,b)=>{const la=MSGS.filter(m=>m.code===a).at(-1).created,lb=MSGS.filter(m=>m.code===b).at(-1).created;return la<lb?1:-1});
+ $('#ibm').innerHTML=codes.map(code=>{const c=cByCode(code),th=MSGS.filter(m=>m.code===code),un=th.filter(m=>m.sender==='client'&&!m.read_at).length;
+  return`<div class="ib"><b>${esc(c.name)}${un?` <span class="nb">${un}</span>`:''}</b><div class="thread">${bubbles(th.slice(-6))}</div><textarea data-mt="${esc(code)}" rows="2" placeholder="Message ${esc(fn(c))}…" aria-label="Message ${esc(c.name)}"></textarea><div class="row"><button class="pri" data-msg="${esc(code)}">Send</button></div></div>`}).join('')||'<p class="mut">Messages from clients show up here. They can write to you from their check-in page.</p>';
+ const np=unseenPhotos().slice(-40).reverse();$('#ibpall').classList.toggle('hide',!np.length);
+ $('#ibp').innerHTML=np.map(p=>{const c=cByCode(p.code);return`<div class="pg"><img src="${esc(src(p.url))}" alt="Progress photo from ${esc(c.name)}"><b>${esc(c.name)}</b><span class="mut">${esc(isoD(p.created))}${p.pose?' · '+esc(p.pose):''}${p.note?' · '+esc(p.note):''}</span><div class="row" style="gap:6px"><button data-pv="${esc(c.id)}">View all</button><button data-ps="${esc(p.id)}">Seen</button></div></div>`}).join('')||'<p class="mut">New photos from clients show up here.</p>';
+ const unreadCodes=[...new Set(unreadMsgs().map(m=>m.code))];
+ if(unreadCodes.length)setTimeout(async()=>{for(const code of unreadCodes){try{await api('/api/coach/messages/read',{method:'POST',body:{code}})}catch(e){}}MSGS.forEach(m=>{if(unreadCodes.includes(m.code)&&m.sender==='client')m.read_at=m.read_at||new Date().toISOString()});badge()},1500)}
+async function sendMsg(code,text,checkinId,btn){if(!text.trim())return;btn.disabled=true;
+ try{await ensureSaved();const d=await api('/api/coach/messages',{method:'POST',body:{code,text,checkinId,notify:true}});if(checkinId)markReviewed([checkinId]);await loadSubs()}catch(err){alertMsg(err.message)}btn.disabled=false}
+const alertMsg=t=>{const el=$('#iblm');el.textContent=t;el.scrollIntoView({block:'nearest'})};
+$('#v-inbox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.reply)return sendMsg(d.code,$(`[data-rt="${CSS.escape(d.reply)}"]`).value,d.reply,b);
+ if(d.msg)return sendMsg(d.msg,$(`[data-mt="${CSS.escape(d.msg)}"]`).value,null,b);
+ if(d.rev){markReviewed([d.rev]);return renderInbox()}
+ if(b.id==='ibrall'){markReviewed(unreviewed().map(o=>o.x.id));return renderInbox()}
+ if(d.cp){const c=cl(d.cp);return copy(nudgeText(c),'#iblm')}
+ if(d.em||b.id==='emall'){const list=d.em?[cl(d.em)]:S.clients.filter(c=>c.email&&(()=>{const s=stats(c);return!s||ago(s.last.date)>=8})());b.disabled=true;let ok=0,err='';
+  await ensureSaved();for(const c of list){try{await api('/api/coach/nudge',{method:'POST',body:{code:c.code,text:nudgeText(c)}});c.nudged=today();ok++}catch(x){err=x.message}}
+  persist();renderInbox();$('#iblm').textContent=ok?`Reminder emailed to ${ok} client${ok===1?'':'s'}.${err?' Some failed: '+err:''}`:err;return}
+ if(d.ps||b.id==='ibpall'){const ids=d.ps?[d.ps]:unseenPhotos().map(p=>p.id);PHOTOS.forEach(p=>{if(ids.includes(p.id))p.seen=1});renderInbox();try{await api('/api/coach/photos/seen',{method:'POST',body:{ids}})}catch(x){}return}
+ if(d.pv){UI.client=d.pv;return go('checkin')}
+ if(d.ds){S.seenShares=[...new Set([...(S.seenShares||[]),d.ds])];persist();return renderInbox()}
+ if(d.op){const a=SHARES.find(x=>x.id===d.op),c=a&&cByCode(a.code);if(!c)return;S.seenShares=[...new Set([...(S.seenShares||[]),a.id])];persist();UI.client=c.id;UI.tpl=a.tpl;UI.fmt=a.fmt||UI.fmt;go('studio');if(a.caption)$('#cap').value=a.caption}});
+
+/* ---------- routing ---------- */
+const V=['home','inbox','studio','clients','checkin','meals','plan','brand','account'];
+const R={home:renderHome,inbox:renderInbox,studio:renderStudio,clients:renderClients,checkin:renderCheckin,meals:renderMeals,plan:renderPlan,brand:renderBrand,account:renderAccount};
+function go(v){if(!V.includes(v))v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+ $('#hdr').classList.remove('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+ const prim=['home','inbox','studio','clients'];document.querySelectorAll('#bnav button').forEach(b=>{const on=b.dataset.v?b.dataset.v===v:!prim.includes(v);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+ document.querySelectorAll('#moresheet [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ document.body.classList.add('coach');if($('#moresheet').open)$('#moresheet').close();window.scrollTo(0,0);R[v]()}
+$('#bnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more)return $('#moresheet').showModal();go(b.dataset.v)};
+$('#moresheet').addEventListener('click',e=>{if(e.target===$('#moresheet'))return $('#moresheet').close();const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+$('#morex').onclick=()=>$('#moresheet').close();
+function refresh(){badge();const v=UI.view;if(v==='studio')renderStudio(false);else if(v==='meals')renderMealsList();else if(v!=='brand'&&v!=='account'&&R[v])R[v]()}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+
+/* ---------- client portal ---------- */
+let mine={checkins:[]},cpend='',CODE='';
+async function clientMode(code){
+ CODE=code;document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-client').classList.remove('hide');$('#cd').value=today();
+ msg('Loading…','#cmsg');
+ try{const d=await api('/api/join/'+code);const b=d.brand||{},sec=$('#v-client');
+  if(/^#[0-9a-f]{6}$/i.test(b.color||''))sec.style.setProperty('--cb',b.color);if(/^#[0-9a-f]{6}$/i.test(b.accent||''))sec.style.setProperty('--ca',b.accent);
+  COACHH=(b.handle||'').trim();$('#cc1').textContent=b.name?'Weekly check-in with '+b.name:'Weekly check-in';$('#cc2').textContent='How was your week?';$('#cc3').textContent=b.handle||'';
+  mine={...d.me,checkins:d.checkins||[],messages:d.messages||[],shares:d.shares||[],mealPlan:d.mealPlan||null,mealLogs:d.mealLogs||[],photos:d.photos||[]};$('#cn').value=mine.name||'';$('#cu').value=mine.unit==='kg'?'kg':'lb';$('#cshare').checked=!!mine.share;
+  const tr=mine.track;$('#cvl').classList.toggle('hide',!tr);if(tr){$('#cvn').textContent=`${tr.label}${tr.unit?' ('+tr.unit+')':''}`;$('#cv').required=true;$('#cw').required=false;$('#cwn').textContent='Weight (optional)'}
+  msg('','#cmsg');renderMine()}
+ catch(err){msg(err.message,'#cmsg');$('#csend').disabled=true}
+}
+function renderMine(){const ck=mine.checkins.slice().sort((a,b)=>a.date<b.date?-1:1),u=$('#cu').value,tr=mine.track;
+ const vOf=x=>tr?(okNum(x.value)?x.value:null):(x.weight>0?x.weight:null),vs=ck.map(vOf).filter(v=>v!==null);
+ const line=x=>[x.weight>0?`${fmtN(x.weight)} ${u}`:'',tr&&okNum(x.value)?`${tr.label} ${fmtN(x.value)}${tr.unit?' '+tr.unit:''}`:''].filter(Boolean).join(' · ');
+ if(ck.length){$('#cst').innerHTML=[[vs.length>1?num(vs.at(-1)-vs[0],tr?tr.unit:u):'—',tr?`${tr.label} since your first check-in`:'Since your first check-in'],[ck.length,'Check-ins sent'],[ck.reduce((s,x)=>s+(+x.workouts||0),0),'Workouts logged']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}
+ $('#chist').innerHTML=ck.slice().reverse().map(x=>{const im=src(x.photo);return`<div class="hr">${im?`<img src="${esc(im)}" alt="">`:'<div class="ph"></div>'}<div><b>${esc(fmtD(x.date))} · ${esc(line(x))}</b><div class="mut">${esc(x.workouts||0)} workouts${x.note?' · “'+esc(x.note)+'”':''}</div></div><span></span></div>`}).join('')||'<p class="mut">Nothing sent yet.</p>';
+ const sh=mine.shares||[];$('#cfrom').classList.toggle('hide',!sh.length);
+ $('#cfl').innerHTML=sh.map(x=>{const im=src(x.image);const bar=im?`<div class="shbar"><div class="lbl">Share your win</div><div class="sb" role="group" aria-label="Share to social media" data-cs="${esc(x.id)}"><button type="button" data-sh="instagram">Instagram</button><button type="button" data-sh="tiktok">TikTok</button><button type="button" data-sh="facebook">Facebook</button><button type="button" data-sh="x">X</button><button type="button" data-sh="more">More</button></div></div>`:'';if(x.kind==='win')return`<div class="share"><b>🎉 Your coach celebrated your progress</b>${im?`<img src="${esc(im)}" alt="Your win">`:''}${bar}${im?`<a class="abtn" href="${esc(im)}" download style="justify-self:start">Save image</a>`:''}</div>`;
+  const st=x.status==='approved'?'<p style="margin:0;font-weight:700">👍 You approved this post.</p>':x.status==='changes'?`<p style="margin:0;font-weight:700">You asked for changes${x.note?`: “${esc(x.note)}”`:''}.</p>`:
+   `<p style="margin:0">Your coach would like to share this. Is it OK to post?</p><div class="row"><button class="pri" data-ok="${esc(x.id)}">👍 Approve this post</button><button data-ch="${esc(x.id)}">Ask for changes</button></div><div class="hide" id="chn-${esc(x.id)}"><label>What should change?<textarea rows="2" id="cht-${esc(x.id)}"></textarea></label><button data-chs="${esc(x.id)}" style="margin-top:8px">Send to coach</button></div>`;
+  return`<div class="share"><b>${x.status==='pending'?'Your OK is needed':'Post for social media'}</b>${im?`<img src="${esc(im)}" alt="Post about your progress">`:''}${x.caption?`<p class="cap">${esc(x.caption)}</p>`:''}${st}${x.status==='approved'?bar:''}</div>`}).join('');
+ sh.forEach(x=>{const u=src(x.image);if(u&&!CBLOB[x.id])fetch(u).then(r=>r.blob()).then(b=>{CBLOB[x.id]=b}).catch(()=>{})});
+ const th=mine.messages||[];$('#cthread').innerHTML=th.length?th.map(m=>`<div class="bub${m.sender==='client'?' me':''}">${esc(m.text)}<small>${m.sender==='client'?'You':'Your coach'} · ${esc(isoD(m.created))}</small></div>`).join(''):'<p class="mut">No messages yet. Your coach’s replies to your check-ins show up here.</p>'}
+/* client tabs, meals, photos */
+function ctab(t){document.querySelectorAll('#ctabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ct===t));['check','meals','photos','msgs'].forEach(x=>$('#ct-'+x).classList.toggle('hide',x!==t));if(t==='meals')renderMealsC();if(t==='photos')renderPhotosC()}
+$('#ctabs').onclick=e=>{const b=e.target.closest('[data-ct]');if(b)ctab(b.dataset.ct)};
+let MADH='';
+function renderMealsC(){const p=mine.mealPlan,t=(p&&p.targets)||{};if(!$('#mld').value)$('#mld').value=today();
+ $('#mplan').innerHTML=p?`<div class="mp"><h2 style="font-size:28px">${esc(p.name)}</h2><div class="tg">${[[t.kcal,'kcal'],[t.protein,'g protein'],[t.carbs,'g carbs'],[t.fat,'g fat'],[t.water,'L water']].filter(x=>okNum(x[0])).map(x=>`<span>${esc(x[0])} ${x[1]}</span>`).join('')}</div>
+  ${(p.meals||[]).map(m=>`<div class="ml"><b>${esc(m.name)}${m.time?' · '+esc(m.time):''}</b>${m.foods?`<p>${esc(m.foods)}</p>`:''}${okNum(m.kcal)||okNum(m.protein)?`<p>${[okNum(m.kcal)&&m.kcal+' kcal',okNum(m.protein)&&m.protein+' g protein'].filter(Boolean).map(esc).join(' · ')}</p>`:''}</div>`).join('')}
+  ${p.notes?`<div class="ml"><b>Notes from your coach</b><p>${esc(p.notes)}</p></div>`:''}</div>`:'<p class="mut">Your coach hasn’t set a meal plan yet. You can still log how your eating went each day.</p>';
+ fillMealDay();
+ const by=Object.fromEntries(mine.mealLogs.map(l=>[l.date,l])),days=[...Array(14)].map((_,i)=>addD(today(),i-13));
+ $('#mlh').innerHTML=days.map(d=>{const l=by[d];return`<div class="md ${l?esc(l.adherence):''}" title="${l?esc(ADH[l.adherence][1]):'Not logged'}">${esc(pd(d).toLocaleDateString(undefined,{weekday:'short'}))}<br>${esc(pd(d).getDate())}<br>${l?ADH[l.adherence][0]:'·'}</div>`}).join('')}
+function fillMealDay(){const d=$('#mld').value,l=mine.mealLogs.find(x=>x.date===d),p=mine.mealPlan;MADH=l?l.adherence:'';
+ document.querySelectorAll('#mla button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===MADH));
+ $('#mlm').innerHTML=p&&p.meals&&p.meals.length?'<div class="lbl" style="margin:0">Meals you ate as planned</div>'+p.meals.map((m,i)=>`<label class="chk" style="background:var(--bg)"><input type="checkbox" class="mle" value="${esc(m.name)}" ${l&&l.meals.includes(m.name)?'checked':''}><span>${esc(m.name)}</span></label>`).join(''):'';
+ $('#mlk').value=l&&okNum(l.kcal)?l.kcal:'';$('#mlp').value=l&&okNum(l.protein)?l.protein:'';$('#mln').value=l?l.note:'';msg('','#mlmsg')}
+$('#mld').onchange=fillMealDay;
+$('#mla').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;MADH=b.dataset.a;document.querySelectorAll('#mla button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#mlf').onsubmit=async e=>{e.preventDefault();if(!MADH){msg('Choose how the day went.','#mlmsg');return}
+ const body={date:$('#mld').value||today(),adherence:MADH,meals:[...document.querySelectorAll('.mle:checked')].map(x=>x.value),kcal:$('#mlk').value,protein:$('#mlp').value,note:$('#mln').value.trim()};
+ try{await api(`/api/join/${CODE}/meals`,{method:'POST',body});const n=v=>v===''?null:+v;const rec={date:body.date,adherence:body.adherence,meals:body.meals,kcal:n(body.kcal),protein:n(body.protein),note:body.note};
+  mine.mealLogs=mine.mealLogs.filter(x=>x.date!==body.date).concat(rec);renderMealsC();msg('Saved. Your coach can see it now.','#mlmsg')}catch(err){msg(err.message,'#mlmsg')}};
+let PHP='';
+$('#phi').onchange=async e=>{const f=e.target.files[0];PHP='';if(!f)return;msg('Uploading…','#phm');$('#phs').disabled=true;try{PHP=await takePhoto(f,CODE);$('#phv').src=src(PHP);$('#phv').classList.remove('hide');msg('','#phm')}catch(err){msg(err.message||'That photo could not be added.','#phm')}$('#phs').disabled=false};
+$('#phf').onsubmit=async e=>{e.preventDefault();if(!PHP){msg('Choose a photo first.','#phm');return}
+ try{const d=await api(`/api/join/${CODE}/photos`,{method:'POST',body:{url:PHP,pose:$('#php').value,note:$('#phn').value.trim()}});mine.photos.unshift({id:d.id,url:PHP,pose:$('#php').value,note:$('#phn').value.trim(),created:d.created});
+  PHP='';$('#phi').value='';$('#phn').value='';$('#phv').classList.add('hide');msg('Sent to your coach.','#phm');renderPhotosC()}catch(err){msg(err.message,'#phm')}};
+function renderPhotosC(){$('#phg').innerHTML=mine.photos.map(p=>`<div class="pg"><img src="${esc(src(p.url))}" alt="Your progress photo" loading="lazy"><b>${esc(isoD(p.created))}${p.pose?' · '+esc(p.pose):''}</b>${p.note?`<span class="mut">${esc(p.note)}</span>`:''}<button data-pdel="${esc(p.id)}">Delete</button></div>`).join('')||'<p class="mut">No photos yet. Same pose, same light, once a week works best.</p>'}
+$('#phg').addEventListener('click',async e=>{const b=e.target.closest('[data-pdel]');if(!b)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sure?';return}
+ try{await api(`/api/join/${CODE}/photos/${encodeURIComponent(b.dataset.pdel)}`,{method:'DELETE'});mine.photos=mine.photos.filter(p=>p.id!==b.dataset.pdel);renderPhotosC()}catch(err){msg(err.message,'#phm')}});
+const CBLOB={};let COACHH='';
+$('#cfl').addEventListener('click',async e=>{const sb=e.target.closest('[data-sh]');if(sb){const id=sb.closest('[data-cs]').dataset.cs,x=mine.shares.find(y=>y.id===id);
+  const cap=`Proud of my progress! 💪 Thanks ${COACHH||'to my coach'} for keeping me on track.`;socialShare(sb.dataset.sh,CBLOB[id],`my-win-${id}.jpg`,cap,'#cmsg');$('#cmsg').scrollIntoView({block:'nearest'});return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.ch){$('#chn-'+CSS.escape(d.ch)).classList.remove('hide');$('#cht-'+CSS.escape(d.ch)).focus();return}
+ const id=d.ok||d.chs;if(!id)return;const action=d.ok?'approve':'changes',note=d.chs?$('#cht-'+CSS.escape(id)).value.trim():'';b.disabled=true;
+ try{await api(`/api/join/${CODE}/shares/${id}`,{method:'POST',body:{action,note}});const x=mine.shares.find(y=>y.id===id);if(x){x.status=action==='approve'?'approved':'changes';x.note=note}renderMine()}catch(err){msg(err.message,'#cmsg');b.disabled=false}});
+$('#cmf').onsubmit=async e=>{e.preventDefault();const t=$('#cmt').value.trim();if(!t||!CODE)return;
+ try{const d=await api(`/api/join/${CODE}/messages`,{method:'POST',body:{text:t}});mine.messages.push({id:d.id,sender:'client',text:t,created:d.created});$('#cmt').value='';msg('Sent to your coach.','#cmm');renderMine()}catch(err){msg(err.message,'#cmm')}}
+$('#cp').onchange=async e=>{const f=e.target.files[0];cpend='';if(!f)return;msg('Uploading photo…','#cmsg');try{cpend=await takePhoto(f,CODE);$('#cpv').src=src(cpend);$('#cpv').classList.remove('hide');msg('','#cmsg')}catch(err){msg(err.message||'That photo could not be added.','#cmsg')}};
+$('#cshare').onchange=async()=>{try{await api('/api/join/'+CODE+'/consent',{method:'POST',body:{share:$('#cshare').checked}});msg($('#cshare').checked?'Thanks. Your coach can now share your progress.':'Got it. Your coach won’t share your progress.','#cmsg')}catch(err){msg(err.message,'#cmsg')}};
+$('#cf').onsubmit=async e=>{e.preventDefault();const w=parseFloat($('#cw').value),v=parseFloat($('#cv').value);if(!CODE)return;
+ if(mine.track?isNaN(v):isNaN(w)){msg(mine.track?`Enter your ${mine.track.label}.`:'Enter your weight.','#cmsg');return}
+ const body={date:$('#cd').value||today(),weight:isNaN(w)?0:w,value:isNaN(v)?null:v,workouts:+$('#cx').value||0,note:$('#cnote').value.trim(),photo:cpend,name:$('#cn').value.trim(),unit:$('#cu').value,share:$('#cshare').checked};
+ $('#csend').disabled=true;msg('Sending…','#cmsg');
+ try{const d=await api('/api/join/'+CODE+'/checkins',{method:'POST',body});mine.checkins.push({id:d.id,date:body.date,weight:body.weight,value:body.value,workouts:body.workouts,note:body.note,photo:body.photo});
+  msg('Sent. Nice work this week.','#cmsg');$('#cw').value='';$('#cv').value='';$('#cnote').value='';$('#cp').value='';cpend='';$('#cpv').classList.add('hide');renderMine()}
+ catch(err){msg(err.message,'#cmsg')}$('#csend').disabled=false};
+
+/* ---------- boot ---------- */
+const hash=()=>location.hash.slice(1);
+const isJoin=()=>/^join-[a-z0-9]{12,64}$/.test(hash());
+const isReset=()=>/^reset-[A-Za-z0-9_-]{20,100}$/.test(hash());
+function route(){
+ if(isJoin())return clientMode(hash().slice(5));
+ if(isReset()){RESET=hash().slice(6);showAuth();openAuth('reset');return}
+ if(hash()==='billing-success'){history.replaceState(null,'','#account');UI.view='account';if(token){setTimeout(()=>{msg('Thanks! Confirming your payment…','#pmsg');let n=0;const t=setInterval(async()=>{await loadBilling();if(BILL.subscribed||++n>10){clearInterval(t);msg(BILL.subscribed?'Payment confirmed. Your plan is active.':'Payment received. It can take a minute to show here.','#pmsg')}},2000)},300)}}
+ if(token){go(hash()||UI.view);return true}
+ showAuth();if(!LANDING)authMode('in')}
+// Gainboard social links (set in config.js -> socials)
+const SOCI={instagram:['Instagram','<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.7.1-2.4.1-3.4 1.2-3.5 3.5-.1 1.2-.1 1.6-.1 4.7s0 3.5.1 4.7c.1 2.3 1.1 3.4 3.5 3.5 1.2.1 1.6.1 4.7.1s3.5 0 4.7-.1c2.4-.1 3.4-1.2 3.5-3.5.1-1.2.1-1.6.1-4.7s0-3.5-.1-4.7c-.1-2.3-1.1-3.4-3.5-3.5-1.2-.1-1.6-.1-4.7-.1zm0 3.1a4.9 4.9 0 110 9.8 4.9 4.9 0 010-9.8zm0 1.8a3.1 3.1 0 100 6.2 3.1 3.1 0 000-6.2zm5.1-3.2a1.15 1.15 0 110 2.3 1.15 1.15 0 010-2.3z"/>'],
+ tiktok:['TikTok','<path d="M16.6 2h-3.3v13.3a2.8 2.8 0 11-2.8-2.8c.3 0 .6 0 .9.1V9.2a6.1 6.1 0 105.2 6.1V8.6a7.4 7.4 0 004.3 1.4V6.7a4.3 4.3 0 01-4.3-4.3z"/>'],
+ facebook:['Facebook','<path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.2h2.8V22h3.4z"/>'],
+ x:['X','<path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/>']};
+function renderSocials(){const so=(window.PROOF_CONFIG||{}).socials||{};const h=Object.keys(SOCI).filter(k=>so[k]).map(k=>`<a href="${esc(so[k])}" target="_blank" rel="noopener" aria-label="Gainboard on ${SOCI[k][0]}" title="${SOCI[k][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SOCI[k][1]}</svg></a>`).join('');document.querySelectorAll('.socl').forEach(e=>{e.innerHTML=h;e.hidden=!h})}
+renderSocials();
+addEventListener('hashchange',()=>{if(isJoin()||isReset()||!token)route();else go(hash())});
+if(route()===true)startCoach();
+}
+
+</script>
+</body>
+</html>

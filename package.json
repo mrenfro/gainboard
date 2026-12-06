@@ -1,0 +1,35 @@
+{
+  "name": "gainboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn fitness clients' check-ins into branded social posts. Self-hosted server + web app + iOS/Android apps.",
+  "main": "server/server.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "app:add": "npx cap add ios && npx cap add android",
+    "app:assets": "npx @capacitor/assets generate --iconBackgroundColor '#2456c7' --splashBackgroundColor '#2456c7'",
+    "app:sync": "npx cap sync",
+    "ios": "npx cap open ios",
+    "android": "npx cap open android",
+    "admin": "node server/admin-cli.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "stripe": "^23.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}

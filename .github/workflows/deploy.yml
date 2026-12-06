@@ -1,0 +1,71 @@
+# Deploys Gainboard to the VPS on every push to main.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   VPS_HOST     e.g. mygainboard.io (or the server's IP address)
+#   VPS_USER     e.g. debian
+#   VPS_SSH_KEY  the private deploy key (the whole file, including the BEGIN/END lines)
+#   VPS_PORT     optional, defaults to 22
+# Your .env file and data folder on the server are never touched.
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.VPS_HOST }}
+      USER: ${{ secrets.VPS_USER }}
+      PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - name: Check server secrets are set
+        id: check
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -n "$HOST" ] && [ -n "$USER" ] && [ -n "$SSH_KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::Skipping deploy: add VPS_HOST, VPS_USER and VPS_SSH_KEY in Settings > Secrets and variables > Actions."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Set up SSH
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload files
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          tar --exclude=./.git --exclude=./.github --exclude=./node_modules \
+              --exclude=./.env --exclude=./data -czf - . \
+            | ssh -i ~/.ssh/deploy_key -p "$PORT" "$USER@$HOST" 'mkdir -p ~/gainboard && tar -xzf - -C ~/gainboard'
+
+      - name: Install packages if needed and restart
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "$USER@$HOST" 'bash -l -s' <<'REMOTE'
+          set -e
+          cd ~/gainboard
+          NEW=$(sha256sum package-lock.json | cut -d" " -f1)
+          OLD=$(cat .deployed-lock 2>/dev/null || true)
+          if [ "$NEW" != "$OLD" ] || [ ! -d node_modules ]; then
+            echo "Packages changed: running npm ci"
+            npm ci --omit=dev
+            echo "$NEW" > .deployed-lock
+          fi
+          pm2 restart gainboard --update-env
+          sleep 3
+          curl -fsS http://127.0.0.1:3000/api/public/plans > /dev/null && echo "Gainboard is up"
+          REMOTE

@@ -1,0 +1,25 @@
+# Run with:  docker compose up -d --build
+# Caddy gets a free HTTPS certificate for your domain automatically.
+services:
+  proof:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - proof-data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - proof
+volumes:
+  proof-data:
+  caddy-data:
+  caddy-config:

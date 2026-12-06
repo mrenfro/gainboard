@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+ios/App/Pods/
+android/.gradle/
+android/app/build/
+*.keystore
+*.jks
+.deployed-lock

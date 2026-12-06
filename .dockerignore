@@ -1,0 +1,7 @@
+node_modules
+data
+ios
+android
+assets
+.env
+.git

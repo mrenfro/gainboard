@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Owner dashboard — Gainboard</title>
+<link rel="icon" href="icons/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<script src="config.js"></script>
+<style>
+/* VOICE: calm control room for the owner: numbers first, actions one tap away
+   IDEA: the business's scoreboard behind the studio
+   PICTURE: KPI tiles + weekly signups bars, then the coach roster
+   COLOUR and TYPE: same steel blue, slate greys and orange as the app; Barlow Condensed + Inter
+   LAYOUT: blue bar, tiles in a grid, chart band, searchable table that stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0d1219);--surf:light-dark(#fff,#161d27);--ink:light-dark(#16202c,#e8edf3);--mut:light-dark(#596577,#9aa6b5);--line:light-dark(#d8dfe8,#283344);--blue:#2456c7;--blt:light-dark(#2456c7,#7fa3f0);--or:#ff7a1a;--red:light-dark(#c62828,#ff8a80);--grn:light-dark(#1b7f4a,#6fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);cursor:pointer;font-weight:600}
+button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}button.dan{border-color:var(--red);color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surf)}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.mut{color:var(--mut);font-size:14px}.hide{display:none!important}.msg{min-height:1.4em;margin:0;font-weight:600;font-size:14px}
+.mk{width:40px;height:40px;flex:none;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{max-width:440px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 16px}
+.card{background:var(--surf);border-radius:18px;padding:20px;display:grid;gap:14px}
+</style>
+<section id="login" class="hide">
+ <div style="display:flex;gap:14px;align-items:center;margin-bottom:22px"><svg class="mk" style="width:64px;height:64px" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2456c7"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#fff"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#2456c7" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1 style="font-size:38px">Owner dashboard</h1><span class="mut">Gainboard</span></div></div>
+ <form id="lf" class="card">
+  <label>Admin email<input id="le" type="email" autocomplete="username" required></label>
+  <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+  <button class="pri" id="lb">Sign in</button>
+  <p id="lm" class="msg" role="status"></p>
+  <p class="mut" style="margin:0">This is separate from coach accounts. Create an admin on the server with <code>npm run admin -- create you@example.com</code>.</p>
+ </form>
+</section>
+
+<style>
+.top{background:var(--blue);color:#fff}
+.topin{max-width:1240px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top h1{font-size:28px}.top small{display:block;font:600 13px Inter,sans-serif;opacity:.85}
+.top .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45);min-height:40px;padding:0 12px;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surf);border-radius:18px;padding:14px 16px;border-top:4px solid var(--blue)}
+.tile.o{border-color:var(--or)}
+.tile b{display:block;font:800 clamp(34px,4.5vw,50px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.tile span{font-size:14px;color:var(--mut);font-weight:500}
+.tile em{font-style:normal;font-size:13px;font-weight:700;color:var(--mut)}.tile em.g{color:var(--grn)}.tile em.r{color:var(--red)}
+.chart{background:var(--surf);border-radius:18px;padding:18px;margin-top:14px}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;margin-top:12px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:180px}
+.bar i{display:block;width:100%;background:var(--blue);border-radius:6px 6px 2px 2px;min-height:3px}
+.bar:last-child i{background:var(--or)}
+.bar b{font-size:13px}.bar span{font-size:11px;color:var(--mut);white-space:nowrap}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.bar span{display:none}.bar:nth-child(3n+1) span{display:block}}
+</style>
+<header class="top hide" id="hdr"><div class="topin">
+ <svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#fff"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#2456c7"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#fff" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <h1>Owner dashboard<small id="who"></small></h1>
+ <div class="sp"><button id="rf">Refresh</button><button id="pwb">Change password</button><button id="out">Sign out</button></div>
+</div></header>
+
+<main id="app" class="hide">
+<section class="band">
+ <p class="mut" id="billnote" style="margin:0 0 12px"></p>
+ <div class="tiles" id="tiles"></div>
+ <div class="chart"><h2 style="font-size:28px">New coaches per week</h2><p class="mut" style="margin:2px 0 0">Last 12 weeks. The orange bar is the current week.</p><div class="bars" id="bars"></div></div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+.tools input{flex:1 1 220px;width:auto}
+.chips{display:flex;gap:6px;overflow-x:auto}
+.chips button{flex:none;min-height:38px;padding:0 12px;border-radius:99px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--surf);border-radius:18px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th.n{text-align:right}
+.em{font-weight:600;overflow-wrap:anywhere}.sub{display:block;font-size:13px;color:var(--mut)}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blt)}
+.st.paying{background:color-mix(in srgb,var(--grn) 18%,transparent);color:var(--grn)}
+.st.expired,.st.past_due{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.st.comped{background:var(--or);color:#1a1207}
+@media(max-width:700px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px}.stack td.n{text-align:start}}
+</style>
+<section class="band" style="padding-top:0">
+ <h2 style="font-size:36px">Coaches</h2>
+ <div class="tools"><input id="q" type="search" placeholder="Search email or brand name" aria-label="Search coaches"><div class="chips" id="flt"></div></div>
+ <table class="stack"><thead><tr><th>Coach</th><th>Status</th><th>Signed up</th><th class="n">Clients</th><th class="n">Client check-ins</th><th>Last active</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="mut" id="cnt" style="margin-top:10px"></p>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;background:var(--surf);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:rgba(8,14,24,.55)}
+.dl{padding:20px;display:grid;gap:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.zone{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+</style>
+<dialog id="dlg"><div class="dl">
+ <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h2 id="dt" style="font-size:28px;overflow-wrap:anywhere"></h2><span id="ds"></span></div><button id="dx" aria-label="Close">Close</button></div>
+ <dl class="kv" id="dkv"></dl>
+ <div class="zone"><b>Access</b><div class="row" id="dacc"></div></div>
+ <div class="zone"><b>Security</b><div class="row"><button id="dso">Sign out of all devices</button><span id="dstripe"></span></div></div>
+ <div class="zone"><b style="color:var(--red)">Delete coach</b><span class="mut">Removes their account, clients, check-ins and photos, and cancels any subscription. This can't be undone.</span><label>Type their email to confirm<input id="dcf" autocomplete="off"></label><button class="dan" id="ddel" disabled>Delete for good</button></div>
+ <p id="dm" class="msg" role="status"></p>
+</div></dialog>
+
+<dialog id="pwd"><form class="dl" id="pf" method="dialog">
+ <h2 style="font-size:28px">Change admin password</h2>
+ <label>Current password<input id="pc" type="password" autocomplete="current-password" required></label>
+ <label>New password (12+ characters)<input id="pn" type="password" autocomplete="new-password" minlength="12" required></label>
+ <div class="row"><button class="pri" id="ps" value="save">Save</button><button type="button" id="pcx">Cancel</button></div>
+ <p id="pm" class="msg" role="status"></p>
+</form></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=window.PROOF_CONFIG||{},API=String(CFG.apiBase||'').replace(/\/$/,'');
+let token=null;try{token=sessionStorage.getItem('fcs-admin')}catch(e){}
+let ROWS=[],OV=null,FILTER='all',CUR=null;
+const LABEL={paying:'Paying',past_due:'Payment failed',trial:'On trial',expired:'Trial ended',comped:'Free access',free:'Active'};
+const FILTERS=[['all','All'],['paying','Paying'],['trial','On trial'],['expired','Trial ended'],['past_due','Payment failed'],['comped','Free access']];
+const dShort=s=>s?new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
+function rel(s){if(!s)return'Never';const d=Math.floor((Date.now()-new Date(s))/864e5);return d<=0?'Today':d===1?'Yesterday':d<30?d+' days ago':dShort(s)}
+const money=(a,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(a/100)}catch(e){return Math.round(a/100)+' '+c}};
+
+async function api(path,opt={}){
+ const h={};if(token)h.Authorization='Bearer '+token;if(opt.body)h['Content-Type']='application/json';
+ let r;try{r=await fetch(API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined})}catch(e){throw new Error('Can’t reach the server.')}
+ let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&path!=='/api/admin/login'){out();throw new Error(d.error||'Signed out.')}
+ if(!r.ok)throw new Error(d.error||'Something went wrong.');return d}
+function out(){token=null;try{sessionStorage.removeItem('fcs-admin')}catch(e){}$('#hdr').classList.add('hide');$('#app').classList.add('hide');$('#login').classList.remove('hide')}
+
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lb').disabled=true;$('#lm').textContent='';
+ try{const d=await api('/api/admin/login',{method:'POST',body:{email:$('#le').value,password:$('#lp').value}});token=d.token;try{sessionStorage.setItem('fcs-admin',token)}catch(e){}$('#lp').value='';start()}
+ catch(err){$('#lm').textContent=err.message}$('#lb').disabled=false};
+$('#out').onclick=async()=>{try{await api('/api/admin/logout',{method:'POST'})}catch(e){}out()};
+$('#rf').onclick=()=>load();
+
+async function start(){$('#login').classList.add('hide');$('#hdr').classList.remove('hide');$('#app').classList.remove('hide');
+ try{const me=await api('/api/admin/me');$('#who').textContent='Signed in as '+me.email}catch(e){return}load()}
+async function load(){
+ try{const[o,c]=await Promise.all([api('/api/admin/overview'),api('/api/admin/coaches')]);OV=o;ROWS=c.coaches;renderTop();renderRows()}
+ catch(e){$('#cnt').textContent=e.message}}
+
+function renderTop(){const o=OV;
+ $('#billnote').textContent=o.billing?'':'Payments are off on this server (no Stripe key), so every coach has full access.';
+ const t=[[o.coaches,'Coaches',o.new7?`+${o.new7} this week`:'','','g'],
+  o.billing?[o.paying,'Paying coaches',o.pastDue?`${o.pastDue} payment failed`:'','o','r']:[o.activeCoaches7,'Active in last 7 days',''],
+  o.billing?[o.pricesKnown?money(o.mrr,o.currency):'—','Monthly revenue',o.pricesKnown?'Estimated from current plans':'Couldn’t load prices from Stripe','o']:[o.clients,'Clients across all coaches',''],
+  o.billing?[o.trial,'On free trial',o.expired?`${o.expired} trial ended`:'']:[o.clientCheckins7,'Client check-ins, 7 days','']];
+ if(o.billing)t.push([o.activeCoaches7,'Active in last 7 days',''],[o.clients,'Clients across all coaches',''],[o.clientCheckins7,'Client check-ins, 7 days',''],[o.comped,'Free access','']);
+ $('#tiles').innerHTML=t.map(([v,l,s,c,k])=>`<div class="tile${c?' o':''}"><b>${esc(v)}</b><span>${esc(l)}</span>${s?`<br><em class="${k||''}">${esc(s)}</em>`:''}</div>`).join('');
+ const mx=Math.max(1,...o.weeks.map(w=>w.signups));
+ $('#bars').innerHTML=o.weeks.map(w=>`<div class="bar" title="${esc(w.signups)} new coaches, week of ${esc(dShort(w.start))}"><b>${esc(w.signups)}</b><i style="height:${Math.max(3,Math.round(w.signups/mx*130))}px"></i><span>${esc(new Date(w.start).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></div>`).join('');
+ $('#flt').innerHTML=FILTERS.filter(([k])=>o.billing||k==='all').map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===FILTER}">${l}${k!=='all'?` <span class="mut">${ROWS.filter(r=>r.state===k).length}</span>`:''}</button>`).join('');
+}
+$('#flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;FILTER=b.dataset.f;renderTop();renderRows()};
+$('#q').oninput=()=>renderRows();
+function renderRows(){
+ const q=$('#q').value.trim().toLowerCase();
+ const list=ROWS.filter(r=>(FILTER==='all'||r.state===FILTER)&&(!q||r.email.includes(q)||String(r.name).toLowerCase().includes(q)));
+ $('#rows').innerHTML=list.slice(0,300).map(r=>{const last=[r.lastSaved,r.lastSignIn].filter(Boolean).sort().at(-1);
+  return`<tr><td data-l="Coach"><span class="em">${esc(r.email)}</span>${r.name?`<span class="sub">${esc(r.name)}</span>`:''}</td><td data-l="Status"><span class="st ${esc(r.state)}">${esc(LABEL[r.state]||r.state)}</span>${r.state==='trial'?`<span class="sub">ends ${esc(dShort(r.trialEndsAt))}</span>`:''}</td><td data-l="Signed up">${esc(dShort(r.created))}</td><td class="n" data-l="Clients">${esc(r.clients)}${r.sampleOnly?' <span class="sub">samples</span>':''}</td><td class="n" data-l="Client check-ins">${esc(r.clientCheckins)}</td><td data-l="Last active">${esc(rel(last))}</td><td data-l=""><button data-id="${esc(r.id)}">Manage</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">No coaches match.</td></tr>';
+ $('#cnt').textContent=`Showing ${Math.min(list.length,300)} of ${list.length}${list.length>300?' (refine the search to see more)':''}.`}
+$('#rows').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openCoach(b.dataset.id)};
+
+function openCoach(id){CUR=ROWS.find(r=>r.id===id);if(!CUR)return;const r=CUR;
+ $('#dt').textContent=r.email;$('#ds').innerHTML=`<span class="st ${esc(r.state)}">${esc(LABEL[r.state]||r.state)}</span>`;
+ const kv=[['Brand name',r.name||'—'],['Signed up',dShort(r.created)],['Last sign-in',rel(r.lastSignIn)],['Last saved work',rel(r.lastSaved)],['Clients',r.clients+(r.sampleOnly?' (sample clients)':'')],['Client check-ins',r.clientCheckins+(r.lastClientCheckin?`, last ${rel(r.lastClientCheckin).toLowerCase()}`:'')]];
+ if(OV.billing){kv.push(['Plan',r.plan||'—']);if(r.state==='trial'||r.state==='expired')kv.push(['Trial ends',dShort(r.trialEndsAt)]);if(r.periodEnd)kv.push([r.cancelAtPeriodEnd?'Plan ends':'Renews',dShort(r.periodEnd)])}
+ $('#dkv').innerHTML=kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+ $('#dacc').innerHTML=!OV.billing?'<span class="mut">Payments are off, so everyone has full access.</span>':
+  (r.state==='comped'?'<button data-a="uncomp">Remove free access</button>':'<button class="pri" data-a="comp">Give free access</button>')+
+  (r.state==='paying'||r.state==='past_due'||r.state==='comped'?'':'<button data-a="ext" data-d="7">+7 trial days</button><button data-a="ext" data-d="14">+14 days</button><button data-a="ext" data-d="30">+30 days</button>');
+ $('#dstripe').innerHTML=r.stripeCustomer&&/^cus_[A-Za-z0-9]+$/.test(r.stripeCustomer)?`<a href="https://dashboard.stripe.com/customers/${esc(r.stripeCustomer)}" target="_blank" rel="noopener"><button>Open in Stripe</button></a>`:'';
+ $('#dcf').value='';$('#ddel').disabled=true;$('#dm').textContent='';$('#dlg').showModal()}
+$('#dx').onclick=()=>$('#dlg').close();
+$('#dcf').oninput=()=>{$('#ddel').disabled=$('#dcf').value.trim().toLowerCase()!==CUR.email};
+async function act(fn,ok){$('#dm').textContent='Working…';try{await fn();$('#dm').textContent=ok;await load();const id=CUR&&CUR.id;if(id&&ROWS.find(r=>r.id===id)){const m=$('#dm').textContent;openCoach(id);$('#dm').textContent=m}}catch(e){$('#dm').textContent=e.message}}
+$('#dacc').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=CUR.id;
+ if(b.dataset.a==='comp')act(()=>api(`/api/admin/coaches/${id}/comp`,{method:'POST',body:{on:true}}),'Free access given. They can use everything without paying.');
+ if(b.dataset.a==='uncomp')act(()=>api(`/api/admin/coaches/${id}/comp`,{method:'POST',body:{on:false}}),'Free access removed.');
+ if(b.dataset.a==='ext')act(()=>api(`/api/admin/coaches/${id}/extend`,{method:'POST',body:{days:+b.dataset.d}}),`Trial extended by ${b.dataset.d} days.`)};
+$('#dso').onclick=()=>act(()=>api(`/api/admin/coaches/${CUR.id}/signout`,{method:'POST'}),'Signed out of every device.');
+$('#ddel').onclick=async()=>{const r=CUR;$('#dm').textContent='Deleting…';
+ try{await api(`/api/admin/coaches/${r.id}?confirm=${encodeURIComponent(r.email)}`,{method:'DELETE'});$('#dlg').close();CUR=null;await load()}catch(e){$('#dm').textContent=e.message}};
+
+$('#pwb').onclick=()=>{$('#pc').value=$('#pn').value='';$('#pm').textContent='';$('#pwd').showModal()};
+$('#pcx').onclick=()=>$('#pwd').close();
+$('#pf').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/password',{method:'POST',body:{current:$('#pc').value,next:$('#pn').value}});$('#pm').textContent='Password changed. Other admin sessions were signed out.';setTimeout(()=>$('#pwd').close(),1400)}catch(err){$('#pm').textContent=err.message}};
+
+if(token)start();else out();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Replace app.yourdomain.com with your real domain (its DNS A record must point at this server).
+app.yourdomain.com {
+	encode gzip
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy proof:3000
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "com.yourcompany.gainboard",
+  "appName": "Gainboard",
+  "webDir": "web",
+  "backgroundColor": "#2456c7",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false }
+}
