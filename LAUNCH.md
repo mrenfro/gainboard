@@ -59,9 +59,24 @@ sudo certbot --nginx -d mygainboard.io -d www.mygainboard.io   # choose "redirec
 - Restart after any `.env` change: `pm2 restart gainboard`
 
 ## Updating later
+Updates deploy automatically: every push to `main` on GitHub runs `.github/workflows/deploy.yml`, which copies the code to `~/gainboard`, runs `npm ci` when packages change and restarts PM2. Your `.env` and `data/` are never touched. It needs three repository secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`.
+
+Manual fallback with a zip:
 ```bash
 cd ~ && unzip -o gainboard.zip && cd gainboard && npm ci --omit=dev && pm2 restart gainboard
 ```
+
+## Account types
+- **Coach**: the main paid plan (`STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`).
+- **Solo**: one person tracking their own progress and posting their own wins. Paid with `STRIPE_PRICE_SOLO`, same free trial. Solo accounts can't add clients.
+- **Client**: free. Created from a coach's check-in link ("Create free account" on that page). Signing in later opens their check-in page on any device. Check-in links still work without an account.
+
+## Sign in with Google, Apple and Facebook
+Add the keys to `.env` and run `pm2 restart gainboard --update-env`. Each button appears on its own once its keys are set. Register this redirect URL with each provider: `https://mygainboard.io/api/oauth/<provider>/callback`.
+- **Google**: Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application). Put the redirect URL under "Authorized redirect URIs".
+- **Facebook**: Meta for Developers → your app → Facebook Login → Settings → Valid OAuth Redirect URIs. Data deletion callback URL: `https://mygainboard.io/api/oauth/facebook/delete`.
+- **Apple**: Apple Developer → Identifiers → Services ID (turn on Sign in with Apple, add the domain and the return URL), then Keys → a key with Sign in with Apple. Put the Services ID, Team ID, Key ID and the .p8 contents (line breaks as `\n`) in `.env`.
+Social sign-in buttons show on the website only for now; the iOS and Android apps keep email sign-in until native sign-in is added.
 
 ## Legal pages
 Your Privacy Policy (`/privacy.html`) and Terms of Service (`/terms.html`) fill in your details from `.env`.

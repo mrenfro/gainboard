@@ -23,7 +23,9 @@ const TRIAL_DAYS = Math.max(0, +(process.env.TRIAL_DAYS ?? 14));
 const EMAIL = { provider: (process.env.EMAIL_PROVIDER || 'console').toLowerCase(), key: process.env.EMAIL_API_KEY || '', from: process.env.EMAIL_FROM || '' };
 const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
 const stripe = STRIPE_KEY ? require('stripe')(STRIPE_KEY) : null;
-const PRICES = [['monthly', process.env.STRIPE_PRICE_MONTHLY], ['yearly', process.env.STRIPE_PRICE_YEARLY]].filter(p => p[1]);
+const PRICES = [['monthly', process.env.STRIPE_PRICE_MONTHLY], ['yearly', process.env.STRIPE_PRICE_YEARLY], ['solo', process.env.STRIPE_PRICE_SOLO]].filter(p => p[1]);
+// Which plans each kind of account may buy. Client accounts linked to a coach are free.
+const PLANS_FOR = { coach: ['monthly', 'yearly'], solo: ['solo'], client: [] };
 if (!process.env.PUBLIC_URL) console.warn('PUBLIC_URL is not set: password-reset and payment links will point at ' + PUBLIC_URL);
 if (stripe && !PRICES.length) console.warn('STRIPE_SECRET_KEY is set but no STRIPE_PRICE_MONTHLY / STRIPE_PRICE_YEARLY: nobody can subscribe.');
 
@@ -55,8 +57,14 @@ CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, user_id TEXT REFERENCES 
 if (!db.prepare('PRAGMA table_info(submissions)').all().some(c => c.name === 'value')) db.exec('ALTER TABLE submissions ADD COLUMN value REAL');
 // Billing columns (added in v1.1; safe to run on an existing database).
 const cols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
-for (const [c, t] of [['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
+for (const [c, t] of [['role', 'TEXT'], ['client_code', 'TEXT'], ['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
   if (!cols.includes(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+// Sign-in with Google, Apple and Facebook: one row per linked provider account (added in v1.3).
+db.exec(`CREATE TABLE IF NOT EXISTS identities(provider TEXT NOT NULL, sub TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, email TEXT, created TEXT NOT NULL, PRIMARY KEY(provider, sub));
+CREATE INDEX IF NOT EXISTS identities_user ON identities(user_id);
+CREATE INDEX IF NOT EXISTS users_client_code ON users(client_code);`);
+const ROLES = ['coach', 'solo', 'client'];
+const roleOf = u => (u && ROLES.includes(u.role) ? u.role : 'coach');
 
 const now = () => new Date().toISOString();
 const rid = (n = 16) => crypto.randomBytes(n).toString('base64url');
@@ -138,6 +146,7 @@ async function plans() {
   return out;
 }
 function billingOf(u) {
+  if (roleOf(u) === 'client') return { enabled: false, active: true, free: true };
   if (!stripe) return { enabled: false, active: true };
   const trialEnds = Math.max(new Date(u.created).getTime() + TRIAL_DAYS * 864e5, u.trial_until || 0);
   const subscribed = ACTIVE.includes(u.sub_status) || !!u.comped;
@@ -149,6 +158,11 @@ function billingOf(u) {
 }
 const userRow = id => db.prepare('SELECT * FROM users WHERE id=?').get(id);
 // Blocks changes (not reading) once the trial is over and there is no active subscription.
+// Coach and Solo accounts only: client accounts use their check-in page instead.
+function staff(req, res, next) {
+  if (roleOf(userRow(req.uid)) === 'client') return res.status(403).json({ error: 'This is a client account. Open your check-in page instead.' });
+  next();
+}
 function paid(req, res, next) {
   if (!stripe || billingOf(userRow(req.uid)).active) return next();
   res.status(402).json({ error: 'Your free trial has ended. Choose a plan to keep editing.', code: 'payment_required' });
@@ -191,19 +205,54 @@ app.post('/api/auth/signup', limit('auth', 10, 60e3), json, (req, res) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
   if (pw.length < 8) return res.status(400).json({ error: 'Use a password of at least 8 characters.' });
   if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return res.status(409).json({ error: 'That email already has an account. Sign in instead.' });
-  const id = rid(12);
-  db.prepare('INSERT INTO users(id, email, pass, created) VALUES(?,?,?,?)').run(id, email, bcrypt.hashSync(pw, 11), now());
-  res.json({ token: newSession(id), email });
+  const r = roleFromBody(req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const id = createUser(email, bcrypt.hashSync(pw, 11), r);
+  res.json(sessionReply(id));
 });
+// Role and coach link for a new account: coach (default), solo, or client (needs their check-in code).
+function roleFromBody(b) {
+  const role = ROLES.includes(b && b.role) ? b.role : 'coach';
+  if (role !== 'client') return { role, code: null };
+  const code = b.code;
+  if (!isCode(code) || !db.prepare('SELECT 1 FROM codes WHERE code=?').get(code)) return { error: 'This check-in link is not active. Ask your coach for a new one.' };
+  if (db.prepare('SELECT 1 FROM users WHERE client_code=?').get(code)) return { error: 'Someone already created an account from this check-in link. Sign in instead, or ask your coach for your own link.' };
+  return { role, code };
+}
+function createUser(email, passHash, r) {
+  const id = rid(12);
+  db.prepare('INSERT INTO users(id, email, pass, created, role, client_code) VALUES(?,?,?,?,?,?)').run(id, email, passHash, now(), r.role, r.code);
+  return id;
+}
+function accountInfo(u) {
+  return { email: u.email, role: roleOf(u), clientCode: roleOf(u) === 'client' ? u.client_code || null : null, hasPassword: !!u.pass,
+    signIns: db.prepare('SELECT provider FROM identities WHERE user_id=?').all(u.id).map(r => r.provider) };
+}
+const sessionReply = id => ({ token: newSession(id), ...accountInfo(userRow(id)) });
 app.post('/api/auth/login', limit('auth', 10, 60e3), json, (req, res) => {
   req.body = req.body || {};
   const email = str(req.body.email, 200).trim().toLowerCase();
   const u = db.prepare('SELECT id, pass FROM users WHERE email=?').get(email);
+  if (u && !u.pass) return res.status(401).json({ error: 'This account signs in with Google, Apple or Facebook. Use that button, or tap "Forgot password?" to set a password.' });
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.pass)) return res.status(401).json({ error: 'Email or password is wrong.' });
-  res.json({ token: newSession(u.id), email });
+  res.json(sessionReply(u.id));
 });
 app.post('/api/auth/logout', auth, (req, res) => { db.prepare('DELETE FROM sessions WHERE token=?').run(req.token); res.json({ ok: true }); });
-app.get('/api/me', auth, async (req, res) => { const u = userRow(req.uid); res.json({ email: u.email, billing: { ...billingOf(u), plans: await plans() } }); });
+app.get('/api/me', auth, async (req, res) => {
+  const u = userRow(req.uid), allowed = PLANS_FOR[roleOf(u)];
+  res.json({ ...accountInfo(u), billing: { ...billingOf(u), plans: (await plans()).filter(p => allowed.includes(p.id)) } });
+});
+// A client account moving to a new coach (or a new link from the same coach).
+app.post('/api/me/link', auth, limit('auth', 10, 60e3), json, (req, res) => {
+  const u = userRow(req.uid);
+  if (roleOf(u) !== 'client') return res.status(400).json({ error: 'Only client accounts can link to a coach.' });
+  const code = (req.body || {}).code;
+  if (u.client_code === code) return res.json(accountInfo(u));
+  const r = roleFromBody({ role: 'client', code });
+  if (r.error) return res.status(400).json({ error: r.error });
+  db.prepare('UPDATE users SET client_code=? WHERE id=?').run(code, u.id);
+  res.json(accountInfo(userRow(u.id)));
+});
 
 /* ---------- password reset ---------- */
 app.post('/api/auth/forgot', limit('forgot', 5, 60e3), json, async (req, res) => {
@@ -232,20 +281,141 @@ app.post('/api/auth/reset', limit('auth', 10, 60e3), json, (req, res) => {
     db.prepare('DELETE FROM resets WHERE user_id=?').run(r.user_id);
     db.prepare('DELETE FROM sessions WHERE user_id=?').run(r.user_id);
   })();
-  res.json({ token: newSession(r.user_id), email: userRow(r.user_id).email });
+  res.json(sessionReply(r.user_id));
+});
+
+/* ---------- sign in with Google, Apple and Facebook ---------- */
+// Each provider switches on when its keys are in .env. Redirect URL for every provider:
+//   PUBLIC_URL/api/oauth/<google|apple|facebook>/callback
+const env = process.env;
+const b64url = b => Buffer.from(b).toString('base64url');
+const jwtPayload = t => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString()); } catch (e) { return null; } };
+async function postForm(url, data) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: new URLSearchParams(data) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${url} ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+  return j;
+}
+// Apple wants a short-lived client secret signed with your .p8 key (ES256).
+function appleSecret() {
+  const t = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'ES256', kid: env.APPLE_KEY_ID }));
+  const body = b64url(JSON.stringify({ iss: env.APPLE_TEAM_ID, iat: t, exp: t + 600, aud: 'https://appleid.apple.com', sub: env.APPLE_CLIENT_ID }));
+  const key = String(env.APPLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+  const sig = crypto.sign('sha256', Buffer.from(head + '.' + body), { key, dsaEncoding: 'ieee-p1363' });
+  return head + '.' + body + '.' + b64url(sig);
+}
+const cb = p => `${PUBLIC_URL}/api/oauth/${p}/callback`;
+const FB = 'v21.0';
+const OAUTH = {
+  google: {
+    name: 'Google', ready: () => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    url: st => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: cb('google'), response_type: 'code', scope: 'openid email profile', state: st, prompt: 'select_account' }),
+    async profile(code) {
+      const t = await postForm('https://oauth2.googleapis.com/token', { code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: cb('google'), grant_type: 'authorization_code' });
+      const p = jwtPayload(t.id_token); // received straight from Google over TLS, so its contents can be trusted
+      if (!p || p.aud !== env.GOOGLE_CLIENT_ID) throw new Error('Google token audience mismatch');
+      return { sub: p.sub, email: p.email, verified: p.email_verified === true || p.email_verified === 'true' };
+    },
+  },
+  apple: {
+    name: 'Apple', ready: () => !!(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY),
+    url: st => 'https://appleid.apple.com/auth/authorize?' + new URLSearchParams({ client_id: env.APPLE_CLIENT_ID, redirect_uri: cb('apple'), response_type: 'code', response_mode: 'form_post', scope: 'name email', state: st }),
+    async profile(code) {
+      const t = await postForm('https://appleid.apple.com/auth/token', { code, client_id: env.APPLE_CLIENT_ID, client_secret: appleSecret(), redirect_uri: cb('apple'), grant_type: 'authorization_code' });
+      const p = jwtPayload(t.id_token);
+      if (!p || p.aud !== env.APPLE_CLIENT_ID) throw new Error('Apple token audience mismatch');
+      return { sub: p.sub, email: p.email, verified: p.email_verified === true || p.email_verified === 'true' };
+    },
+  },
+  facebook: {
+    name: 'Facebook', ready: () => !!(env.FACEBOOK_APP_ID && env.FACEBOOK_APP_SECRET),
+    url: st => `https://www.facebook.com/${FB}/dialog/oauth?` + new URLSearchParams({ client_id: env.FACEBOOK_APP_ID, redirect_uri: cb('facebook'), response_type: 'code', scope: 'email,public_profile', state: st }),
+    async profile(code) {
+      const q = new URLSearchParams({ client_id: env.FACEBOOK_APP_ID, client_secret: env.FACEBOOK_APP_SECRET, redirect_uri: cb('facebook'), code });
+      const tr = await fetch(`https://graph.facebook.com/${FB}/oauth/access_token?` + q); const t = await tr.json();
+      if (!tr.ok || !t.access_token) throw new Error('Facebook token ' + tr.status);
+      const proof = crypto.createHmac('sha256', env.FACEBOOK_APP_SECRET).update(t.access_token).digest('hex');
+      const mr = await fetch(`https://graph.facebook.com/${FB}/me?` + new URLSearchParams({ fields: 'id,email', access_token: t.access_token, appsecret_proof: proof })); const m = await mr.json();
+      if (!mr.ok || !m.id) throw new Error('Facebook profile ' + mr.status);
+      return { sub: m.id, email: m.email, verified: !!m.email }; // Facebook only shares confirmed emails
+    },
+  },
+};
+// Short-lived state for each sign-in attempt, and one-time tickets that hand the session to the page.
+const oauthStates = new Map(), oauthTickets = new Map();
+setInterval(() => { const t = Date.now(); for (const m of [oauthStates, oauthTickets]) for (const [k, v] of m) if (v.exp < t) m.delete(k); }, 60e3).unref();
+const backTo = frag => `${PUBLIC_URL}/#${frag}`;
+const oauthFail = (res, text) => res.redirect(303, backTo('signin-error-' + encodeURIComponent(text)));
+
+app.get('/api/oauth/:p/start', limit('oauth', 30, 60e3), (req, res) => {
+  const P = OAUTH[req.params.p];
+  if (!P || !P.ready()) return oauthFail(res, 'That sign-in option isn’t set up yet.');
+  const q = req.query, role = ROLES.includes(q.role) ? q.role : 'coach';
+  const st = rid(24);
+  oauthStates.set(st, { p: req.params.p, role, code: isCode(q.code) ? q.code : null, plan: /^[a-z]{2,20}$/.test(q.plan || '') ? q.plan : null, exp: Date.now() + 600e3 });
+  res.redirect(303, P.url(st));
+});
+async function oauthCallback(req, res) {
+  const p = req.params.p, P = OAUTH[p], src = req.method === 'POST' ? (req.body || {}) : req.query;
+  const st = oauthStates.get(String(src.state || ''));
+  if (st) oauthStates.delete(String(src.state));
+  if (!P || !st || st.p !== p || st.exp < Date.now()) return oauthFail(res, 'That sign-in took too long or was already used. Please try again.');
+  if (src.error || !src.code) return oauthFail(res, 'Sign-in was cancelled.');
+  let prof;
+  try { prof = await P.profile(String(src.code)); } catch (e) { console.error(`OAuth ${p}: ${e.message}`); return oauthFail(res, `${P.name} sign-in didn’t work. Please try again.`); }
+  const email = String(prof.email || '').trim().toLowerCase();
+  let user = db.prepare('SELECT u.* FROM identities i JOIN users u ON u.id=i.user_id WHERE i.provider=? AND i.sub=?').get(p, String(prof.sub));
+  if (!user) {
+    if (!email || !prof.verified) return oauthFail(res, `${P.name} didn’t share a confirmed email address, so we can’t sign you in that way. Use email and password instead.`);
+    user = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+    if (!user) {
+      const r = roleFromBody({ role: st.role, code: st.code });
+      if (r.error) return oauthFail(res, r.error);
+      user = userRow(createUser(email, '', r));
+    }
+    db.prepare('INSERT OR IGNORE INTO identities VALUES(?,?,?,?,?)').run(p, String(prof.sub), user.id, email, now());
+  }
+  // A client opening a new coach's link links to it straight away.
+  if (roleOf(user) === 'client' && st.code && st.code !== user.client_code && !roleFromBody({ role: 'client', code: st.code }).error)
+    db.prepare('UPDATE users SET client_code=? WHERE id=?').run(st.code, user.id);
+  const ticket = rid(24);
+  oauthTickets.set(ticket, { uid: user.id, plan: st.plan, exp: Date.now() + 120e3 });
+  res.redirect(303, backTo('signin-' + ticket));
+}
+app.get('/api/oauth/:p/callback', limit('oauth', 30, 60e3), oauthCallback);
+app.post('/api/oauth/:p/callback', limit('oauth', 30, 60e3), express.urlencoded({ extended: false, limit: '20kb' }), oauthCallback); // Apple posts back
+app.post('/api/oauth/redeem', limit('oauth', 30, 60e3), json, (req, res) => {
+  const k = String((req.body || {}).ticket || ''), t = oauthTickets.get(k);
+  oauthTickets.delete(k);
+  if (!t || t.exp < Date.now() || !userRow(t.uid)) return res.status(400).json({ error: 'That sign-in link expired. Please try again.' });
+  res.json({ ...sessionReply(t.uid), plan: t.plan });
+});
+// Facebook "data deletion callback": removes what Facebook Login gave us (the link between the accounts).
+app.post('/api/oauth/facebook/delete', express.urlencoded({ extended: false, limit: '20kb' }), (req, res) => {
+  const [sig, payload] = String((req.body || {}).signed_request || '').split('.');
+  if (!env.FACEBOOK_APP_SECRET || !sig || !payload) return res.status(400).json({ error: 'Bad request' });
+  const want = crypto.createHmac('sha256', env.FACEBOOK_APP_SECRET).update(payload).digest();
+  const got = Buffer.from(sig, 'base64url');
+  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(400).json({ error: 'Bad signature' });
+  let data; try { data = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch (e) { return res.status(400).json({ error: 'Bad payload' }); }
+  db.prepare("DELETE FROM identities WHERE provider='facebook' AND sub=?").run(String(data.user_id || ''));
+  const code = rid(9);
+  res.json({ url: `${PUBLIC_URL}/privacy.html#delete-data`, confirmation_code: code });
 });
 
 /* ---------- payments (Stripe Checkout + Customer Portal) ---------- */
 // Public: plans for the sign-up page (no account needed).
 app.get('/api/public/plans', limit('pub', 60, 60e3), async (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
-  res.json({ billing: !!stripe, trialDays: TRIAL_DAYS, plans: await plans() });
+  res.json({ billing: !!stripe, trialDays: TRIAL_DAYS, plans: await plans(), signIns: Object.keys(OAUTH).filter(k => OAUTH[k].ready()) });
 });
 app.post('/api/billing/checkout', auth, limit('bill', 20, 60e3), json, async (req, res) => {
   if (!stripe) return res.status(404).json({ error: 'Payments are not set up on this server.' });
-  const price = (PRICES.find(p => p[0] === (req.body || {}).plan) || [])[1];
+  const u = userRow(req.uid), want = (req.body || {}).plan;
+  if (roleOf(u) === 'client') return res.status(400).json({ error: 'Client accounts linked to a coach are free.' });
+  const price = PLANS_FOR[roleOf(u)].includes(want) && (PRICES.find(p => p[0] === want) || [])[1];
   if (!price) return res.status(400).json({ error: 'Pick a plan.' });
-  const u = userRow(req.uid);
   if (ACTIVE.includes(u.sub_status)) return res.status(409).json({ error: 'You already have a plan. Use Manage billing to change it.' });
   try {
     let customer = u.stripe_customer;
@@ -273,7 +443,7 @@ app.post('/api/billing/portal', auth, limit('bill', 20, 60e3), async (req, res) 
 app.post('/api/me/password', auth, limit('auth', 10, 60e3), json, (req, res) => {
   req.body = req.body || {};
   const u = db.prepare('SELECT pass FROM users WHERE id=?').get(req.uid);
-  if (!bcrypt.compareSync(String(req.body.current || ''), u.pass)) return res.status(401).json({ error: 'Current password is wrong.' });
+  if (u.pass && !bcrypt.compareSync(String(req.body.current || ''), u.pass)) return res.status(401).json({ error: 'Current password is wrong.' });
   if (String(req.body.next || '').length < 8) return res.status(400).json({ error: 'Use at least 8 characters.' });
   db.prepare('UPDATE users SET pass=? WHERE id=?').run(bcrypt.hashSync(String(req.body.next), 11), req.uid);
   db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(req.uid, req.token);
@@ -336,7 +506,7 @@ function coachRows() {
     const b = billingOf(u), sb = subs.get(u.id) || {};
     const state = !b.enabled ? 'free' : b.comped ? 'comped' : ACTIVE.includes(u.sub_status) ? (u.sub_status === 'past_due' ? 'past_due' : 'paying') : b.active ? 'trial' : 'expired';
     return {
-      id: u.id, email: u.email, name: brand, created: u.created, state, plan: u.plan || null, trialEndsAt: b.trialEndsAt || null,
+      id: u.id, email: u.email, role: roleOf(u), name: brand, created: u.created, state, plan: u.plan || null, trialEndsAt: b.trialEndsAt || null,
       periodEnd: b.periodEnd || null, cancelAtPeriodEnd: !!u.cancel_at_end, stripeCustomer: u.stripe_customer || null,
       clients, sampleOnly: sample, clientCheckins: sb.n || 0, lastClientCheckin: sb.last || null,
       lastSaved: st ? st.updated : null, lastSignIn: lastSeen.get(u.id) ? new Date(lastSeen.get(u.id)).toISOString() : null,
@@ -344,7 +514,7 @@ function coachRows() {
   });
 }
 app.get('/api/admin/overview', adminAuth, async (req, res) => {
-  const rows = coachRows(), t = Date.now(), ago = d => new Date(t - d * 864e5).toISOString();
+  const all = coachRows(), rows = all.filter(r => r.role !== 'client'), t = Date.now(), ago = d => new Date(t - d * 864e5).toISOString();
   const count = st => rows.filter(r => r.state === st).length;
   const ps = await plans(), price = id => ps.find(p => p.id === id);
   let mrr = 0, cur = (ps[0] && ps[0].currency) || 'usd';
@@ -355,7 +525,7 @@ app.get('/api/admin/overview', adminAuth, async (req, res) => {
     weeks.push({ start: new Date(start).toISOString().slice(0, 10), signups: rows.filter(r => { const c = Date.parse(r.created); return c >= start && c < end; }).length });
   }
   res.json({
-    billing: !!stripe, coaches: rows.length, paying: count('paying'), pastDue: count('past_due'), trial: count('trial'), expired: count('expired'), comped: count('comped'),
+    billing: !!stripe, coaches: rows.filter(r => r.role === 'coach').length, soloAccounts: rows.filter(r => r.role === 'solo').length, clientAccounts: all.length - rows.length, paying: count('paying'), pastDue: count('past_due'), trial: count('trial'), expired: count('expired'), comped: count('comped'),
     new30: rows.filter(r => r.created >= ago(30)).length, new7: rows.filter(r => r.created >= ago(7)).length,
     activeCoaches7: rows.filter(r => (r.lastSaved && r.lastSaved >= ago(7)) || (r.lastSignIn && r.lastSignIn >= ago(7))).length,
     clients: rows.reduce((n, r) => n + r.clients, 0),
@@ -387,6 +557,7 @@ app.delete('/api/admin/coaches/:id', adminAuth, async (req, res) => {
 });
 
 /* ---------- coach data ---------- */
+app.use(['/api/coach', '/api/uploads'], auth, staff);
 const SUB_COLS = 'id, date, weight, value, workouts, note, photo, created';
 const cleanSub = r => ({ ...r, weight: r.weight > 0 ? r.weight : null, value: r.value ?? null });
 function submissionsFor(uid) {
@@ -489,6 +660,7 @@ app.post('/api/coach/nudge', auth, paid, limit('nudge', 60, 3600e3), json, async
 app.put('/api/coach', auth, paid, json, (req, res) => {
   const s = req.body && req.body.state;
   if (!s || typeof s !== 'object' || !Array.isArray(s.clients)) return res.status(400).json({ error: 'Bad data.' });
+  if (roleOf(userRow(req.uid)) === 'solo' && s.clients.length > 1) return res.status(400).json({ error: 'Solo accounts track one person. Switch to a coach plan to add clients.' });
   const codes = s.clients.map(c => c && c.code).filter(isCode);
   if (codes.length && db.prepare('SELECT code FROM codes WHERE code IN (' + codes.map(() => '?').join(',') + ') AND user_id<>?').all(...codes, req.uid).length) return res.status(409).json({ error: 'Client link clash. Reload and try again.' });
   const t = now();

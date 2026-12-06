@@ -149,7 +149,7 @@ fieldset .chk span{line-height:2.2}
  <div class="tiles" id="tiles"></div>
  <div class="grid2">
   <div class="panel"><h2>Wins ready to post</h2><div id="hw"></div></div>
-  <div class="panel"><h2>Needs a nudge</h2><p class="mut" style="margin:0">No check-in for 8 days or more.</p><div id="hn"></div></div>
+  <div class="panel solo-hide"><h2>Needs a nudge</h2><p class="mut" style="margin:0">No check-in for 8 days or more.</p><div id="hn"></div></div>
   <div class="panel"><h2>Coming up</h2><div id="hu"></div></div>
   <div class="panel"><h2>Latest check-ins</h2><div id="hr"></div></div>
  </div>
@@ -362,7 +362,7 @@ fieldset .chk span{line-height:2.2}
  <div class="panel" style="margin-top:14px"><h2>Your plan</h2><p id="pst" style="margin:0;font-size:17px"></p><div id="plans" class="plans"></div><div class="row" id="pact"></div><p id="pmsg" class="msg" role="status"></p></div>
  <h2 style="font-size:34px;margin-top:28px">Sign-in and security</h2>
  <div class="form" style="margin-top:10px">
-  <p style="grid-column:1/-1;margin:0">Signed in as <b id="ae"></b></p>
+  <p style="grid-column:1/-1;margin:0">Signed in as <b id="ae"></b> <span class="mut" id="asi"></span></p>
   <label>Current password<input id="op" type="password" autocomplete="current-password"></label>
   <label>New password<input id="np" type="password" autocomplete="new-password" minlength="8"></label>
   <button id="cpw">Change password</button>
@@ -420,6 +420,14 @@ fieldset .chk span{line-height:2.2}
 .ld-phone .f b{color:var(--ink);float:right}
 .ld-phone .tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.ld-phone .tb span{font-size:11px;font-weight:700;text-align:center;padding:6px 2px;border-radius:8px;background:var(--surf);color:var(--mut)}.ld-phone .tb span.on{background:var(--blue);color:#fff}
 .ld-phone .s{background:var(--blue);color:#fff;text-align:center;border-radius:12px;padding:11px;font-weight:700}
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.seg2 button[aria-pressed=true]{background:var(--blt);border-color:var(--blt);color:#fff}
+.soc{display:grid;gap:8px}.soc button{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;background:var(--surf)}.soc svg{width:20px;height:20px;flex:none}
+.soc .ap{background:#000;color:#fff;border-color:#000}.soc .ap svg{fill:#fff}.soc .fb svg{fill:#1877f2}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.cacct{background:var(--surf);border-radius:16px;padding:12px 14px;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.cacct .row{gap:8px}.cacct button{min-height:40px}
+body.solo [data-v=inbox],body.solo #addc,body.solo #v-clients .howto,body.solo [data-a=del],body.solo .solo-hide{display:none!important}
+body.solo .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ld-plans{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.ld-plans>.ld-plan{flex:0 1 400px}.ld-plans>p{flex-basis:100%}
 .ld-center h2,.ld-center .sub{text-align:center;margin-inline:auto}.ld-center .ld-plans>p{text-align:center}
 .ld-plan{background:var(--surf);border-radius:22px;padding:24px;display:grid;gap:12px;align-content:start;border:2px solid var(--line)}
@@ -442,6 +450,7 @@ fieldset .chk span{line-height:2.2}
 .socl a:hover,.socl a:focus-visible{color:#fff;background:var(--blt);border-color:var(--blt)}
 .socl svg{width:18px;height:18px;fill:currentColor}
 .ld-foot .socl{margin-left:auto}
+.ld-note .lnk{min-height:auto;padding:0;border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:600}
 .ld-foot button{min-height:auto;padding:0;border:0;background:none;color:var(--blt);font-weight:600;font-size:14px}
 #authd{border:0;border-radius:22px;padding:0;background:var(--surf);color:var(--ink);width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 20px)}
 #authd::backdrop{background:rgba(8,14,24,.6)}
@@ -463,6 +472,7 @@ fieldset .chk span{line-height:2.2}
     <p class="lead">Clients send their weekly progress, meals and photos through a simple link. Gainboard spots their wins and turns them into branded Instagram and TikTok posts, captions included, in one tap.</p>
     <div class="ld-cta"><button class="go" data-auth="up">Start your free trial</button><button class="gh" data-go="pricing">See plans</button></div>
     <p class="ld-note" id="ldnote">No card needed to start your trial.</p>
+    <p class="ld-note" style="margin-top:4px">Not a coach? <button class="lnk" data-solo="1">Track your own progress with Solo</button></p>
    </div>
    <figure class="ld-art" style="margin:0"><img id="art1" alt="Example milestone post showing a client down 14 lb in 9 weeks"><img id="art2" alt="Example consistency post showing 8 weeks of check-ins"><figcaption>Example posts made in the app from sample data</figcaption></figure>
   </div>
@@ -554,6 +564,10 @@ fieldset .chk span{line-height:2.2}
  <p class="mut" style="font-size:17px;margin:6px 0 22px">Turn your clients' check-ins into posts worth sharing.</p>
  <form id="af" class="form" style="grid-template-columns:minmax(0,1fr)">
   <h2 id="at" style="font-size:32px">Sign in</h2>
+  <div id="arole" class="seg2 hide" role="group" aria-label="Account type"><button type="button" data-r="coach" aria-pressed="true">I'm a coach</button><button type="button" data-r="solo" aria-pressed="false">Just me (Solo)</button></div>
+  <p id="aclient" class="mut hide" style="margin:0"></p>
+  <div id="asoc" class="soc hide"></div>
+  <div id="aor" class="or hide">or use your email</div>
   <label id="aeml">Email<input id="aem" type="email" autocomplete="email" required></label>
   <label id="apwl">Password<input id="apw" type="password" autocomplete="current-password" minlength="8" required></label>
   <button class="pri" id="ab">Sign in</button>
@@ -586,6 +600,7 @@ fieldset .chk span{line-height:2.2}
 </style>
 <section id="v-client" class="band hide">
  <div class="chead"><span id="cc1" style="font-weight:600;opacity:.9">Weekly check-in</span><h1 id="cc2">Check in with your coach</h1><span id="cc3" style="opacity:.9"></span></div>
+ <div id="cacct" class="cacct hide" role="region" aria-label="Your account"></div>
  <p id="cprev" class="prev hide">Preview: this is what your client sees. Sending is turned off for you. <a href="#home" style="color:inherit">Back to the studio</a></p>
  <div class="cstat tiles" id="cst"></div>
  <div id="cfrom" class="hide"><h2 style="font-size:30px;margin:6px 0 10px">From your coach</h2><div id="cfl" class="hist"></div></div>
@@ -694,6 +709,10 @@ const setSync=t=>{$('#sync').textContent=t};
 
 /* ---------- data layer ---------- */
 let token=lsGet('proof-token'),email=lsGet('proof-email')||'',dirty=false,writing=false,pt=0;
+let ROLE=lsGet('proof-role')||'coach',CCODE=lsGet('proof-ccode')||'',ACCT=null;
+// Remember who is signed in: coach, solo, or client (with the check-in code they belong to).
+function setAccount(d){email=d.email||email;ROLE=['coach','solo','client'].includes(d.role)?d.role:'coach';CCODE=d.clientCode||'';ACCT=d;
+ lsSet('proof-email',email);lsSet('proof-role',ROLE);lsSet('proof-ccode',CCODE)}
 async function api(path,{method='GET',body,raw}={}){
  const h={};if(token)h.Authorization='Bearer '+token;
  if(raw)h['Content-Type']=raw.type;else if(body!==undefined)h['Content-Type']='application/json';
@@ -870,11 +889,12 @@ async function shareImage(blob,name,text){
 /* ---------- home ---------- */
 function renderHome(){
  const B=S.brand,w=wins(),t=today(),mo=t.slice(0,7);
- $('#hi').textContent=(B.name?B.name.split(' ').slice(-1)[0]+"'s week":'This week');$('#smp1').textContent=sampleNote();
+ $('#hi').textContent=ROLE==='solo'?'Your week':(B.name?B.name.split(' ').slice(-1)[0]+"'s week":'This week');$('#smp1').textContent=sampleNote();
  const active=S.clients.filter(c=>{const s=stats(c);return s&&ago(s.last.date)<=21}).length;
  const ckw=S.clients.reduce((n,c)=>n+allCk(c).filter(x=>ago(x.date)<7&&ago(x.date)>=0).length,0);
  const posted=S.plan.filter(p=>p.status==='posted'&&p.date.startsWith(mo)).length;
- $('#tiles').innerHTML=[[active+' / '+S.clients.length,'Active clients'],[ckw,'Check-ins, last 7 days'],[w.length,'Wins ready to post'],[posted,'Posts this month']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+ const me=ROLE==='solo'&&S.clients[0],ms=me&&stats(me);
+ $('#tiles').innerHTML=[me?[ms&&ms.vs.length>1?num(ms.delta,unitOf(me)):'—','Change since you started']:[active+' / '+S.clients.length,'Active clients'],[ckw,'Check-ins, last 7 days'],[w.length,'Wins ready to post'],[posted,'Posts this month']].map(([a,b])=>`<div class="tile"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
  $('#hw').innerHTML=w.slice(0,5).map((x,i)=>`<div class="li"><div><b>${esc(x.b)}<span class="tag o">${esc(tplName(x.t))}</span></b><span class="mut">${esc(x.s)}</span></div><button data-w="${i}">Make post</button></div>`).join('')||'<p class="mut">No new wins yet. They appear as check-ins come in.</p>';
  $('#hw').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=w[+b.dataset.w];UI.client=x.c.id;UI.tpl=x.t;go('studio')};
  const nudge=S.clients.map(c=>({c,s:stats(c)})).filter(x=>!x.s||ago(x.s.last.date)>=8);
@@ -950,21 +970,23 @@ function openPlan(id){const p=S.plan.find(x=>x.id===id);if(!p)return;UI.client=p
 
 /* ---------- clients ---------- */
 function renderClients(){
- $('#smp2').textContent=sampleNote();
+ $('#smp2').textContent=ROLE==='solo'?'Set your goal and the name shown on your posts. Use your daily log page to record meals and send progress photos.':sampleNote();
  const w=wins();
  $('#cards').innerHTML=S.clients.map(c=>{const s=stats(c),b=w.filter(x=>x.c===c),sub=subsFor(c),last=sub.flatMap(x=>x.checkins||[]).map(x=>x.date).sort().at(-1);
- return`<article class="cc"><div>${b.map(x=>`<span class="tag o" style="margin:0 6px 6px 0">${esc(tplName(x.t))} ready</span>`).join('')}<h3>${esc(c.name)}</h3><div class="mut">${esc(goalText(c))}${c.goal?' · '+esc(c.goal):''}</div></div>${spark(s?s.vs:[])}
+ return`<article class="cc"><div>${b.map(x=>`<span class="tag o" style="margin:0 6px 6px 0">${esc(tplName(x.t))} ready</span>`).join('')}${ROLE==='solo'?`<label style="display:grid;gap:4px;margin-bottom:6px;font-weight:600">Your name on posts<input data-sn="${esc(c.id)}" value="${esc(c.name)}" maxlength="40"></label>`:`<h3>${esc(c.name)}</h3>`}<div class="mut">${esc(goalText(c))}${c.goal?' · '+esc(c.goal):''}</div></div>${spark(s?s.vs:[])}
  <div class="kv"><div>Change<b>${s&&s.vs.length?esc(num(s.delta,unitOf(c))):'—'}</b></div><div>Check-ins<b>${s?s.n:0}</b></div><div>Last<b>${s?esc(fmtD(s.last.date)):'—'}</b></div></div>
  <div class="link"><span class="dot${sub.length?' on':''}"></span>${(()=>{const L=logsFor(c).filter(l=>ago(l.date)<7),on=L.filter(l=>l.adherence==='on').length;return L.length?`Meals ${on}/7 on plan · `:''})()}${sub.length?`Checking in by link${last?' · last '+esc(fmtD(last)):''}${consent(c)?' · OK to share':''}`:'Not using their link yet'}</div>
- <div class="row"><button data-a="goals" data-id="${esc(c.id)}">Goals &amp; contact</button><button data-a="link" data-id="${esc(c.id)}">Copy client link</button><button data-a="post" class="pri" data-id="${esc(c.id)}">Make post</button><button data-a="ck" data-id="${esc(c.id)}">Check in</button><button data-a="del" data-id="${esc(c.id)}">Remove</button></div><p class="msg" id="m-${esc(c.id)}"></p></article>`}).join('')||'<p class="mut">No clients yet. Add your first one below.</p>';
+ <div class="row"><button data-a="goals" data-id="${esc(c.id)}">Goals &amp; contact</button>${ROLE==='solo'?`<button data-a="open" data-id="${esc(c.id)}">Open my daily log</button>`:`<button data-a="link" data-id="${esc(c.id)}">Copy client link</button>`}<button data-a="post" class="pri" data-id="${esc(c.id)}">Make post</button><button data-a="ck" data-id="${esc(c.id)}">Check in</button><button data-a="del" data-id="${esc(c.id)}">Remove</button></div><p class="msg" id="m-${esc(c.id)}"></p></article>`}).join('')||'<p class="mut">No clients yet. Add your first one below.</p>';
 }
 $('#cards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,c=cl(id);
  if(b.dataset.a==='link')copy(linkFor(c),'#m-'+id);
+ else if(b.dataset.a==='open')window.open(linkFor(c),'_blank','noopener');
  else if(b.dataset.a==='goals')openGoals(id);
  else if(b.dataset.a==='ck'){UI.client=id;go('checkin')}
  else if(b.dataset.a==='post'){UI.client=id;go('studio')}
  else if(b.dataset.armed){S.clients=S.clients.filter(x=>x.id!==id);S.plan=S.plan.filter(p=>p.client!==id);persist();renderClients()}
  else{b.dataset.armed=1;b.textContent='Tap again to remove'}};
+$('#cards').addEventListener('change',e=>{const i=e.target.closest('[data-sn]');if(!i)return;const c=cl(i.dataset.sn),v=i.value.trim().slice(0,40);if(c&&v){c.name=v;persist()}});
 $('#addc').onsubmit=e=>{e.preventDefault();const w=parseFloat($('#aw').value);if(!$('#an').value.trim()||isNaN(w))return;
  const c={id:uid(),code:rid(16),name:$('#an').value.trim(),goal:$('#ag').value.trim(),dir:+$('#ad').value,unit:$('#au').value,ok:false,hidden:[],checkins:[{id:uid(),date:today(),weight:w,workouts:0,note:'',photo:''}]};
  S.clients.push(c);S.sample=false;UI.client=c.id;saveUI();persist();e.target.reset();renderClients();openGoals(c.id)};
@@ -1109,12 +1131,41 @@ function renderBrand(){const B=S.brand;$('#bn').value=B.name||'';$('#bh').value=
 $('#bf').onsubmit=e=>{e.preventDefault();Object.assign(S.brand,{name:$('#bn').value.trim(),handle:$('#bh').value.trim(),color:$('#bc').value,accent:$('#ba').value,sign:$('#bs').value.trim()});persist();pubBrand();go('studio')};
 
 /* ---------- account ---------- */
-function showAuth(){document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));
+function showAuth(){if(!LANDING&&$('#af').parentElement!==$('#v-auth'))$('#v-auth').appendChild($('#af'));document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));
  if(LANDING){$('#v-land').classList.remove('hide');loadLanding()}else $('#v-auth').classList.remove('hide')}
 if(LANDING)$('#authslot').appendChild($('#af'));
-let PLAN=null,PUB=null,landed=false;
-const planLabel=p=>p.interval==='year'?'Yearly':p.interval==='month'?'Monthly':'Plan';
-function openAuth(m,plan){PLAN=plan||null;authMode(m);if(LANDING&&!$('#authd').open)$('#authd').showModal();setTimeout(()=>(m==='reset'?$('#apw'):$('#aem')).focus(),50)}
+let PLAN=null,PUB=null,landed=false,SROLE='coach',ACODE='';
+const planLabel=p=>p.id==='solo'?'Solo':p.interval==='year'?'Yearly':p.interval==='month'?'Monthly':'Plan';
+let pubP=null;const loadPub=()=>pubP||(pubP=api('/api/public/plans').then(d=>(PUB=d)).catch(()=>{pubP=null;return PUB||{billing:true,trialDays:0,plans:[],signIns:[]}}));
+const SOCN={apple:'Apple',google:'Google',facebook:'Facebook'};
+const SOCI2={apple:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.4-.9-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>',
+ google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.2a11 11 0 0 0 0 9.9z"/><path fill="#ea4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>',
+ facebook:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>'};
+function renderSoc(){const L=((PUB&&PUB.signIns)||[]).filter(k=>SOCN[k]).sort((a,b)=>Object.keys(SOCN).indexOf(a)-Object.keys(SOCN).indexOf(b)),show=!NATIVE&&L.length&&(amode==='in'||amode==='up');
+ $('#asoc').classList.toggle('hide',!show);$('#aor').classList.toggle('hide',!show);
+ $('#asoc').innerHTML=show?L.map(k=>`<button type="button" class="${k==='apple'?'ap':k==='facebook'?'fb':''}" data-soc="${k}">${SOCI2[k]}Continue with ${SOCN[k]}</button>`).join(''):''}
+function roleUI(){const up=amode==='up';$('#arole').classList.toggle('hide',!up||SROLE==='client');document.querySelectorAll('#arole [data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===SROLE));
+ const cl=SROLE==='client'&&(amode==='up'||amode==='in');$('#aclient').classList.toggle('hide',!cl);
+ if(cl)$('#aclient').textContent=up?'Free with your coach. Your account keeps your check-ins, meals and photos together, so you can open them from any device.':'Sign in to open your check-in page.';
+ renderSoc()}
+$('#arole').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;SROLE=b.dataset.r;if(SROLE==='solo'&&PLAN&&PLAN!=='solo')PLAN=null;if(SROLE==='coach'&&PLAN==='solo')PLAN=null;roleUI();planNote()};
+$('#asoc').onclick=e=>{const b=e.target.closest('[data-soc]');if(!b)return;
+ try{sessionStorage.setItem('gb-oauth',JSON.stringify({code:ACODE,role:SROLE}))}catch(err){}
+ const q=new URLSearchParams({role:SROLE});if(ACODE)q.set('code',ACODE);if(PLAN)q.set('plan',PLAN);location.href=API+'/api/oauth/'+b.dataset.soc+'/start?'+q};
+// After any successful sign-in or sign-up: open the client page, or the coach / solo app (and checkout if a plan was picked).
+async function afterAuth(d,wasReset){token=d.token;lsSet('proof-token',token);setAccount(d);$('#apw').value='';
+ if(wasReset){RESET='';history.replaceState(null,'','#home');UI.view='home';authMode('in')}
+ if($('#authd').open)$('#authd').close();
+ if(ROLE==='client'){PLAN=null;$('#v-auth').classList.add('hide');$('#v-land').classList.add('hide');const code=ACODE||CCODE;if(code){history.replaceState(null,'','#join-'+code);return clientMode(code)}return showNoLink()}
+ let payErr='';
+ if(PLAN&&!wasReset){const plan=PLAN;PLAN=null;msg('Opening secure checkout…','#aerr');
+  try{const c=await api('/api/billing/checkout',{method:'POST',body:{plan}});if(/^https:\/\//.test(c.url)){location.href=c.url;return}}catch(err){payErr=err.message}
+  UI.view='account';history.replaceState(null,'','#account')}
+ if(isJoin())history.replaceState(null,'','#'+(UI.view||'home'));
+ $('#v-auth').classList.add('hide');$('#v-land').classList.add('hide');$('#v-client').classList.add('hide');await startCoach();if(payErr)msg(payErr,'#pmsg')}
+// A client account whose coach link no longer works.
+function showNoLink(){clientMode('');msg('Your account isn’t linked to a coach right now. Open the check-in link your coach sent you to link it again.','#cmsg')}
+function openAuth(m,plan,role){PLAN=plan||null;if(role)SROLE=role;else if(SROLE!=='client')SROLE=plan==='solo'?'solo':'coach';authMode(m);if(LANDING&&!$('#authd').open)$('#authd').showModal();setTimeout(()=>(m==='reset'?$('#apw'):$('#aem')).focus(),50)}
 $('#authx').onclick=()=>$('#authd').close();
 function planNote(){const el=$('#aplan');const p=PLAN&&PUB&&PUB.plans.find(x=>x.id===PLAN);
  if(!p||!(amode==='up'||amode==='in')){el.classList.add('hide');return}
@@ -1122,40 +1173,43 @@ function planNote(){const el=$('#aplan');const p=PLAN&&PUB&&PUB.plans.find(x=>x.
 async function heroArt(){const keep=S,demo=sample();demo.brand={...demo.brand,name:'Coach Dana',handle:'@dana.lifts'};demo.clients.forEach(c=>c.name=c.name.replace(' (sample)',''));
  S=demo;try{let o=await render(demo.clients[0],'milestone','post');$('#art1').src=o.toDataURL('image/jpeg',.85);o=await render(demo.clients[1],'streak','post');$('#art2').src=o.toDataURL('image/jpeg',.85)}catch(e){}finally{if(S===demo)S=keep}}
 async function loadLanding(){if(landed)return;landed=true;$('#yr').textContent=new Date().getFullYear();heroArt();
- try{PUB=await api('/api/public/plans')}catch(e){PUB={billing:true,trialDays:0,plans:[]}}
- const t=PUB.trialDays,ps=PUB.plans||[],mo=ps.find(p=>p.interval==='month');
+ PUB=await loadPub();
+ const t=PUB.trialDays,all=PUB.plans||[],ps=all.filter(p=>p.id!=='solo'),solo=all.find(p=>p.id==='solo'),mo=ps.find(p=>p.interval==='month');
+ renderSoc();
+ const soloFeats=['Your own progress page and goals','Branded posts of your wins, ready to share','Meal plan and daily food log','Progress photo gallery and compare','Share straight to Instagram, TikTok, Facebook and X'];
+ const sfl='<ul>'+soloFeats.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
+ const clientLine='<p class="mut" style="margin:0">Working with a coach who uses Gainboard? Your account is <b>free</b>. Create it from the check-in link your coach sends you.</p>';
  const feats=['Unlimited clients and check-in links','Automatic win spotting with custom goals','4 post templates, feed and Story sizes','Client approval and batch saving','Meal plans and daily food logs','Progress photo gallery and compare','Inbox for replies, messages and nudges','Your brand on every post'];
  const fl='<ul>'+feats.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
  if(!PUB.billing){$('#ldnote').textContent='Free to use. Create your account in seconds.';$('#ldtrial').classList.add('hide');$('#ldpsub').textContent='Every feature included.';
-  $('#ldplans').innerHTML=`<div class="ld-plan best"><h3>Free</h3><div class="pr">${esc(money(0,'usd'))}</div>${fl}<button class="pri" data-auth="up">Create your free account</button></div>`;
+  $('#ldplans').innerHTML=`<div class="ld-plan best"><h3>Coach</h3><div class="pr">${esc(money(0,'usd'))}</div>${fl}<button class="pri" data-auth="up">Create your free account</button></div><div class="ld-plan"><h3>Solo</h3><div class="pr">${esc(money(0,'usd'))}</div><span class="mut">For tracking your own progress</span>${sfl}<button data-solo="1">Create a Solo account</button></div>`+clientLine;
   document.querySelectorAll('#v-land [data-auth="up"]').forEach(b=>{if(b.textContent.includes('trial'))b.textContent='Create your free account'});return}
  $('#ldnote').textContent=t?`${t} days free. No card needed to start.`:'Pick a plan to get started.';
  if(!t){document.querySelectorAll('#v-land [data-auth="up"]').forEach(b=>b.textContent='Get started');$('#ldtrial').classList.add('hide')}
  $('#ldplans').innerHTML=ps.length?ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
    return`<div class="ld-plan${save>0?' best':''}"><h3>${esc(planLabel(p))}${save>0?` <span class="tag o" style="vertical-align:middle">save ${save}%</span>`:''}</h3><div class="pr">${esc(money(p.amount,p.currency))} <small>per ${esc(p.interval)}</small></div>${p.interval==='year'?`<span class="mut">That's ${esc(money(Math.round(p.amount/12),p.currency))} a month</span>`:''}${fl}<button class="${save>0||ps.length===1?'pri':''}" data-lplan="${esc(p.id)}">${t?`Start ${t}-day free trial`:`Choose ${esc(planLabel(p).toLowerCase())}`}</button>${t?`<span class="mut">Card needed for this option. You're charged when the trial ends. Cancel any time.</span>`:''}</div>`}).join('')
+   +(solo?`<div class="ld-plan"><h3>Solo</h3><div class="pr">${esc(money(solo.amount,solo.currency))} <small>per ${esc(solo.interval)}</small></div><span class="mut">For tracking your own progress, no coach needed</span>${sfl}<button data-lplan="solo">${t?`Start ${t}-day free trial`:'Choose Solo'}</button></div>`:'')
+   +clientLine
    +(t?`<p class="mut" style="grid-column:1/-1;margin:0">Rather try it first? <button data-auth="up" style="min-height:auto;border:0;background:none;padding:0;color:var(--blt);font-size:14px">Start your free trial without a card</button> and pick a plan later.</p>`:'')
   :`<div class="ld-plan"><h3>Plans</h3><p class="mut" style="margin:0">Plans couldn't be loaded just now. You can still create your account and choose a plan inside the app.</p><button class="pri" data-auth="up">Create your account</button></div>`}
-$('#v-land').addEventListener('click',e=>{const b=e.target.closest('[data-auth],[data-go],[data-lplan]');if(!b)return;
+$('#v-land').addEventListener('click',e=>{const b=e.target.closest('[data-auth],[data-go],[data-lplan],[data-solo]');if(!b)return;
+ if(b.dataset.solo)return openAuth('up',null,'solo');
+ SROLE='coach';ACODE='';
  if(b.dataset.go==='pricing')return $('#ld-pricing').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  if(b.dataset.lplan)return openAuth('up',b.dataset.lplan);openAuth(b.dataset.auth)});
-function signedOut(){$('#bill').classList.add('hide');BILL={enabled:false,active:true};token=null;lsSet('proof-token',null);try{localStorage.removeItem('proof2')}catch(e){}S=norm(null);SUBS=[];showAuth()}
+function signedOut(){$('#bill').classList.add('hide');BILL={enabled:false,active:true};token=null;lsSet('proof-token',null);setAccount({email:'',role:'coach'});document.body.classList.remove('solo');try{localStorage.removeItem('proof2')}catch(e){}S=norm(null);SUBS=[];showAuth()}
 let amode='in',RESET='';
 function authMode(m){amode=m;const T={in:['Sign in','Sign in'],up:['Create your account','Create account'],forgot:['Reset your password','Email me a reset link'],reset:['Choose a new password','Save new password']}[m];
  $('#at').textContent=T[0];$('#ab').textContent=T[1];$('#aeml').classList.toggle('hide',m==='reset');$('#aem').required=m!=='reset';
  $('#apwl').classList.toggle('hide',m==='forgot');$('#apw').required=m!=='forgot';$('#apw').autocomplete=m==='in'?'current-password':'new-password';
  $('#apwl').firstChild.textContent=m==='reset'?'New password':'Password';
- $('#afg').classList.toggle('hide',m!=='in');$('#asw').textContent=m==='in'?'New here? Create an account':m==='up'?'Already have an account? Sign in':'Back to sign in';msg('','#aerr');if(typeof planNote==='function')planNote()}
+ $('#afg').classList.toggle('hide',m!=='in');$('#asw').textContent=m==='in'?(SROLE==='client'?'No account yet? Create a free one':'New here? Create an account'):m==='up'?'Already have an account? Sign in':'Back to sign in';msg('','#aerr');if(typeof planNote==='function')planNote();if(typeof roleUI==='function')roleUI()}
 $('#asw').onclick=()=>authMode(amode==='in'?'up':'in');
 $('#afg').onclick=()=>authMode('forgot');
 $('#af').onsubmit=async e=>{e.preventDefault();$('#ab').disabled=true;msg('','#aerr');
  try{if(amode==='forgot'){await api('/api/auth/forgot',{method:'POST',body:{email:$('#aem').value}});msg('If that email has an account, a reset link is on its way. Check your inbox and spam folder.','#aerr')}
-  else{const wasReset=amode==='reset';const d=wasReset?await api('/api/auth/reset',{method:'POST',body:{token:RESET,password:$('#apw').value}}):await api(amode==='up'?'/api/auth/signup':'/api/auth/login',{method:'POST',body:{email:$('#aem').value,password:$('#apw').value}});
-   token=d.token;email=d.email;lsSet('proof-token',token);lsSet('proof-email',email);$('#apw').value='';if(wasReset){RESET='';history.replaceState(null,'','#home');UI.view='home';authMode('in')}
-   let payErr='';
-   if(PLAN&&!wasReset){const plan=PLAN;PLAN=null;msg('Opening secure checkout…','#aerr');
-    try{const c=await api('/api/billing/checkout',{method:'POST',body:{plan}});if(/^https:\/\//.test(c.url)){location.href=c.url;return}}catch(err){payErr=err.message}
-    UI.view='account';history.replaceState(null,'','#account')}
-   if($('#authd').open)$('#authd').close();$('#v-auth').classList.add('hide');$('#v-land').classList.add('hide');await startCoach();if(payErr)msg(payErr,'#pmsg')}}
+  else{const wasReset=amode==='reset';const d=wasReset?await api('/api/auth/reset',{method:'POST',body:{token:RESET,password:$('#apw').value}}):await api(amode==='up'?'/api/auth/signup':'/api/auth/login',{method:'POST',body:{email:$('#aem').value,password:$('#apw').value,role:SROLE,code:ACODE||undefined}});
+   $('#ab').disabled=false;return afterAuth(d,wasReset)}}
  catch(err){msg(err.message,'#aerr')}$('#ab').disabled=false};
 
 /* ---------- plan & billing ---------- */
@@ -1163,7 +1217,7 @@ let BILL={enabled:false,active:true};
 const LINKS=!NATIVE||CFG.nativePurchaseLinks===true;
 const money=(a,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,minimumFractionDigits:a%100?2:0}).format(a/100)}catch(e){return(a/100)+' '+c}};
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso)-Date.now())/864e5));
-async function loadBilling(){try{const d=await api('/api/me');email=d.email;BILL=d.billing||BILL;showBill();if(UI.view==='account')renderAccount()}catch(e){}}
+async function loadBilling(){try{const d=await api('/api/me');setAccount(d);BILL=d.billing||BILL;showBill();if(UI.view==='account')renderAccount()}catch(e){}}
 function showBill(){const b=BILL,el=$('#bill');if(!b.enabled||b.subscribed||!token){el.classList.add('hide');return}
  if(!b.active)setSync('Read-only: choose a plan to keep editing');
  const left=daysTo(b.trialEndsAt);
@@ -1172,6 +1226,8 @@ function showBill(){const b=BILL,el=$('#bill');if(!b.enabled||b.subscribed||!tok
 $('#billb').onclick=()=>go('account');
 function renderAccount(){
  $('#ae').textContent=email;showBill();const b=BILL;
+ const np=ACCT&&ACCT.hasPassword===false,si=(ACCT&&ACCT.signIns)||[];$('#op').closest('label').classList.toggle('hide',np);$('#cpw').textContent=np?'Set a password':'Change password';
+ $('#asi').textContent=[ROLE==='solo'?'Solo account':'',si.length?'Signs in with '+si.map(k=>SOCN[k]||k).join(' and '):''].filter(Boolean).join(' · ');
  if(!b.enabled){$('#pst').textContent='Billing isn’t switched on for this server, so every feature is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
  const st=b.comped?'You have free access to every feature.':b.subscribed?(b.status==='past_due'?'Your last payment didn’t go through. Update your card to keep your plan.':b.cancelAtPeriodEnd?`Your plan ends on ${new Date(b.periodEnd).toLocaleDateString()}.`:`You’re on the ${b.plan||'paid'} plan${b.periodEnd?`, renewing ${new Date(b.periodEnd).toLocaleDateString()}`:''}.`)
   :b.active?`Free trial: ${daysTo(b.trialEndsAt)} days left.`:'Your free trial has ended. Choose a plan to keep editing.';
@@ -1179,7 +1235,7 @@ function renderAccount(){
  if(!LINKS){$('#plans').innerHTML='';$('#pact').innerHTML='';return}
  const ps=b.plans||[],mo=ps.find(p=>p.interval==='month');
  $('#plans').innerHTML=b.subscribed?'':ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
-  return`<div class="pl${save>0?' best':''}"><span style="font-weight:600">${p.interval==='year'?'Yearly':'Monthly'}${save>0?`<span class="tag o">save ${save}%</span>`:''}</span><b>${esc(money(p.amount,p.currency))}</b><span class="mut">per ${esc(p.interval||'period')}</span><button class="pri" data-plan="${esc(p.id)}">Choose ${p.interval==='year'?'yearly':'monthly'}</button></div>`}).join('')||'<p class="mut">No plans are set up on the server yet.</p>';
+  return`<div class="pl${save>0?' best':''}"><span style="font-weight:600">${esc(planLabel(p))}${save>0?`<span class="tag o">save ${save}%</span>`:''}</span><b>${esc(money(p.amount,p.currency))}</b><span class="mut">per ${esc(p.interval||'period')}</span><button class="pri" data-plan="${esc(p.id)}">Choose ${esc(planLabel(p).toLowerCase())}</button></div>`}).join('')||'<p class="mut">No plans are set up on the server yet.</p>';
  $('#pact').innerHTML=b.hasCustomer?'<button id="portal">Manage billing</button>':'';
 }
 async function openPay(path,body){msg('Opening secure checkout…','#pmsg');try{const d=await api(path,{method:'POST',body:body||{}});if(!/^https:\/\//.test(d.url))throw new Error('Bad link');if(NATIVE)window.open(d.url,'_blank');else location.href=d.url}catch(err){msg(err.message,'#pmsg')}}
@@ -1188,13 +1244,20 @@ $('#v-account').addEventListener('click',e=>{const p=e.target.closest('[data-pla
 $('#hout').onclick=()=>$('#out').click();
 $('#mout').onclick=()=>{$('#moresheet').close();$('#out').click()};
 $('#out').onclick=async()=>{try{await flush();await api('/api/auth/logout',{method:'POST'})}catch(e){}signedOut()};
-$('#cpw').onclick=async()=>{try{await api('/api/me/password',{method:'POST',body:{current:$('#op').value,next:$('#np').value}});$('#op').value=$('#np').value='';msg('Password changed. Other devices are signed out.','#amsg')}catch(err){msg(err.message,'#amsg')}};
-$('#delacct').onclick=async e=>{const b=e.target;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: delete everything for good';msg('This deletes your account, clients, check-ins and photos. It cannot be undone.','#amsg');return}
+$('#cpw').onclick=async()=>{try{await api('/api/me/password',{method:'POST',body:{current:$('#op').value,next:$('#np').value}});$('#op').value=$('#np').value='';if(ACCT)ACCT.hasPassword=true;renderAccount();msg('Password saved. Other devices are signed out.','#amsg')}catch(err){msg(err.message,'#amsg')}};
+$('#delacct').onclick=async e=>{const b=e.target;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again: delete everything for good';msg(ROLE==='solo'?'This deletes your account, check-ins and photos. It cannot be undone.':'This deletes your account, clients, check-ins and photos. It cannot be undone.','#amsg');return}
  try{await api('/api/me',{method:'DELETE'});signedOut()}catch(err){msg(err.message,'#amsg')}};
+function soloUI(){const on=ROLE==='solo';document.body.classList.toggle('solo',on);
+ document.querySelectorAll('#nav [data-v=clients],#bnav [data-v=clients] span').forEach(el=>{el.textContent=on?'My goals':'Clients'});
+ const sm=$('.logo small');if(sm)sm.textContent=on?'Your wins, ready to post':'Client wins, ready to post';$('#v-clients h2').textContent=on?'My progress':'Clients'}
+function soloStart(){const nm=(email.split('@')[0]||'Me').replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).slice(0,40);
+ return norm({brand:{name:nm,handle:'',color:BLUE,accent:ORANGE,sign:''},clients:[{id:uid(),name:nm,goal:'',dir:-1,unit:'lb',ok:true,hidden:[],checkins:[]}],plan:[]})}
 async function startCoach(){
- setSync('Loading…');loadBilling();go(isJoin()?'home':(hash()||UI.view));
+ if(ROLE==='client'){const c=CCODE;if(c){history.replaceState(null,'','#join-'+c);return clientMode(c)}return showNoLink()}
+ soloUI();setSync('Loading…');loadBilling();go(isJoin()?'home':(hash()||UI.view));
  try{const d=await api('/api/coach');setFeed(d);
-  if(d.state){S=norm(d.state)}else{S=lsGet('proof2')?norm(lsGet('proof2')):sample();persist()}
+  if(d.state){S=norm(d.state)}else{S=ROLE==='solo'?soloStart():lsGet('proof2')?norm(lsGet('proof2')):sample();persist()}
+  if(ROLE==='solo'&&S.clients[0])S.clients[0].ok=true;
   lsSet('proof2',S);setSync('All changes saved');refresh();if(UI.view==='brand')renderBrand()}
  catch(e){if(e.status!==401)setSync('Offline: showing this device’s copy')}
  $('#ae').textContent=email;
@@ -1251,7 +1314,7 @@ $('#v-inbox').addEventListener('click',async e=>{const b=e.target.closest('butto
 /* ---------- routing ---------- */
 const V=['home','inbox','studio','clients','checkin','meals','plan','brand','account'];
 const R={home:renderHome,inbox:renderInbox,studio:renderStudio,clients:renderClients,checkin:renderCheckin,meals:renderMeals,plan:renderPlan,brand:renderBrand,account:renderAccount};
-function go(v){if(!V.includes(v))v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+function go(v){if(!V.includes(v))v='home';if(ROLE==='solo'&&v==='inbox')v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
  $('#hdr').classList.remove('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
  const prim=['home','inbox','studio','clients'];document.querySelectorAll('#bnav button').forEach(b=>{const on=b.dataset.v?b.dataset.v===v:!prim.includes(v);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -1265,8 +1328,20 @@ $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)}
 
 /* ---------- client portal ---------- */
 let mine={checkins:[]},cpend='',CODE='';
+function renderCacct(){const el=$('#cacct');let h='';
+ if(token&&ROLE==='client')h=`<span>Signed in as <b>${esc(email)}</b></span><div class="row">${CODE&&CCODE&&CCODE!==CODE?'<button class="pri" data-ca="link">Link this coach to my account</button>':''}<button data-ca="out">Sign out</button><button data-ca="del">Delete account</button></div>`;
+ else if(!token&&CODE)h=`<span><b>Keep your progress safe.</b> Create a free account to open this page on any device.</span><div class="row"><button class="pri" data-ca="up">Create free account</button><button data-ca="in">Sign in</button></div>`;
+ el.innerHTML=h;el.classList.toggle('hide',!h)}
+function openClientAuth(m){SROLE='client';ACODE=CODE;PLAN=null;if($('#af').parentElement!==$('#authslot'))$('#authslot').appendChild($('#af'));authMode(m);if(!$('#authd').open)$('#authd').showModal();loadPub().then(()=>roleUI());setTimeout(()=>$('#aem').focus(),50)}
+async function clientSignedOut(){token=null;lsSet('proof-token',null);setAccount({email:'',role:'coach'});if(CODE){renderCacct();msg('You’re signed out.','#cmsg')}else{$('#v-client').classList.add('hide');showAuth()}}
+$('#cacct').onclick=async e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=b.dataset.ca;
+ if(a==='up'||a==='in')return openClientAuth(a);
+ if(a==='link'){try{setAccount(await api('/api/me/link',{method:'POST',body:{code:CODE}}));renderCacct();msg('Done. This coach is now linked to your account.','#cmsg')}catch(err){msg(err.message,'#cmsg')}return}
+ if(a==='out'){try{await api('/api/auth/logout',{method:'POST'})}catch(err){}return clientSignedOut()}
+ if(a==='del'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to delete your account';msg('This deletes your sign-in. Your check-ins stay with your coach.','#cmsg');return}
+  try{await api('/api/me',{method:'DELETE'});clientSignedOut();msg('Your account was deleted.','#cmsg')}catch(err){msg(err.message,'#cmsg')}}};
 async function clientMode(code){
- CODE=code;document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-client').classList.remove('hide');$('#cd').value=today();
+ CODE=code;ACODE=code;renderCacct();document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-client').classList.remove('hide');$('#cd').value=today();
  msg('Loading…','#cmsg');
  try{const d=await api('/api/join/'+code);const b=d.brand||{},sec=$('#v-client');
   if(/^#[0-9a-f]{6}$/i.test(b.color||''))sec.style.setProperty('--cb',b.color);if(/^#[0-9a-f]{6}$/i.test(b.accent||''))sec.style.setProperty('--ca',b.accent);
@@ -1341,7 +1416,13 @@ const hash=()=>location.hash.slice(1);
 const isJoin=()=>/^join-[a-z0-9]{12,64}$/.test(hash());
 const isReset=()=>/^reset-[A-Za-z0-9_-]{20,100}$/.test(hash());
 function route(){
+ const sm=/^signin-(error-)?([^#]+)$/.exec(hash());
+ if(sm){history.replaceState(null,'',location.pathname+location.search);let ctx={};try{ctx=JSON.parse(sessionStorage.getItem('gb-oauth')||'{}');sessionStorage.removeItem('gb-oauth')}catch(e){}
+  if(sm[1]){const m=decodeURIComponent(sm[2]);if(ctx.code){clientMode(ctx.code);openClientAuth('in')}else{showAuth();openAuth('in',null,ctx.role==='solo'?'solo':undefined)}setTimeout(()=>msg(m,'#aerr'),80);return}
+  SROLE=ctx.role||'coach';ACODE=ctx.code||'';
+  api('/api/oauth/redeem',{method:'POST',body:{ticket:sm[2]}}).then(d=>{PLAN=d.plan||null;return afterAuth(d)}).catch(err=>{showAuth();openAuth('in');msg(err.message,'#aerr')});return}
  if(isJoin())return clientMode(hash().slice(5));
+ if(token&&ROLE==='client'){if(CCODE){history.replaceState(null,'','#join-'+CCODE);return clientMode(CCODE)}return showNoLink()}
  if(isReset()){RESET=hash().slice(6);showAuth();openAuth('reset');return}
  if(hash()==='billing-success'){history.replaceState(null,'','#account');UI.view='account';if(token){setTimeout(()=>{msg('Thanks! Confirming your payment…','#pmsg');let n=0;const t=setInterval(async()=>{await loadBilling();if(BILL.subscribed||++n>10){clearInterval(t);msg(BILL.subscribed?'Payment confirmed. Your plan is active.':'Payment received. It can take a minute to show here.','#pmsg')}},2000)},300)}}
  if(token){go(hash()||UI.view);return true}
@@ -1353,7 +1434,7 @@ const SOCI={instagram:['Instagram','<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8
  x:['X','<path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/>']};
 function renderSocials(){const so=(window.PROOF_CONFIG||{}).socials||{};const h=Object.keys(SOCI).filter(k=>so[k]).map(k=>`<a href="${esc(so[k])}" target="_blank" rel="noopener" aria-label="Gainboard on ${SOCI[k][0]}" title="${SOCI[k][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SOCI[k][1]}</svg></a>`).join('');document.querySelectorAll('.socl').forEach(e=>{e.innerHTML=h;e.hidden=!h})}
 renderSocials();
-addEventListener('hashchange',()=>{if(isJoin()||isReset()||!token)route();else go(hash())});
+addEventListener('hashchange',()=>{if(isJoin()||isReset()||!token||ROLE==='client'||/^signin-/.test(hash()))route();else go(hash())});
 if(route()===true)startCoach();
 }
 
