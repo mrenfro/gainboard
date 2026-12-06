@@ -36,7 +36,7 @@ jobs:
           if [ -z "$miss" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
           else echo "::warning::Skipping deploy. Missing repository secret(s):$miss (Settings > Secrets and variables > Actions > Repository secrets)."; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.check.outputs.ready == 'true'
 
       - name: Set up SSH
