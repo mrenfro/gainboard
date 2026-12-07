@@ -9,6 +9,8 @@ window.PROOF_CONFIG = {
   // Leave false unless you've confirmed the current App Store / Google Play rules allow
   // linking to web payments for every country you ship to (see README, section 4).
   nativePurchaseLinks: false,
+  // Stripe customer portal login, linked as "Manage billing" in the footer (hidden in the phone apps).
+  billingPortal: "https://billing.stripe.com/p/login/3cI8wP4dK1ax3KIb5804800",
   // Gainboard's own social accounts, shown as icons in the footer.
   // Leave one as "" to hide it (add X here once that account is ready).
   socials: {
