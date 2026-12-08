@@ -44,6 +44,10 @@ a{color:var(--blt)}
 .logo{display:flex;align-items:center;gap:10px;font-size:30px}.logo .mk{width:42px;height:42px;flex:none;border-radius:11px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .logo small{font:600 13px Inter,sans-serif;display:block;margin-top:1px;opacity:.85}
 #sync{margin-inline-start:auto;font-size:13px;font-weight:600;opacity:.9}
+.afoot{border-top:1px solid var(--line);margin-top:40px}
+.afin{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
+.afin p{margin:0}
+body.coach #appfoot .fcl,body:not(.coach) #appfoot .bportal-w{display:none!important}
 .hicons{display:flex;gap:8px;align-items:center}
 .hico{position:relative;width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
 .hico svg{width:22px;height:22px}.hico:hover,.hico:focus-visible{background:rgba(255,255,255,.14)}
@@ -408,7 +412,6 @@ fieldset .chk span{line-height:2.2}
   <button id="cpw">Change password</button>
   <div class="row" style="grid-column:1/-1"><button id="out">Sign out</button><button id="delacct">Delete account</button></div>
   <p id="amsg" class="msg" style="grid-column:1/-1" role="status"></p>
-  <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><p class="mut" style="margin:0"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a><span class="bportal-w hide"> · <a class="bportal" href="#" target="_blank" rel="noopener">Manage billing</a></span></p><span class="socl" aria-label="Follow Gainboard"></span></div>
  </div>
 </section>
 
@@ -707,7 +710,6 @@ body.solo [data-v=inbox],body.solo #addc,body.solo #v-clients .howto,body.solo [
  <div id="cthread" class="thread" style="margin-top:10px"></div>
  <form id="cmf" class="row" style="margin-top:10px;align-items:end"><label style="flex:1 1 240px">Message your coach<textarea id="cmt" rows="2"></textarea></label><button class="pri">Send</button></form><p id="cmm" class="msg" role="status"></p>
  </div>
- <p class="mut" style="margin-top:28px;font-size:13px"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></p>
 </section>
 
 <section id="v-find" class="band hide">
@@ -737,8 +739,11 @@ body.solo [data-v=inbox],body.solo #addc,body.solo #v-clients .howto,body.solo [
   <button type="button" id="fback" style="grid-column:1/-1">Choose a different coach</button>
  </form>
  <p id="fmsg" class="msg" role="status"></p>
- <p class="mut" style="margin-top:28px;font-size:13px"><a href="/">Gainboard home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></p>
 </section>
+<footer id="appfoot" class="afoot hide"><div class="afin">
+ <p><span>© <span class="yr2"></span> Gainboard</span><span class="fcl"> · <a href="/">Gainboard home</a></span> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a><span class="bportal-w hide"> · <a class="bportal" href="#" target="_blank" rel="noopener">Manage billing</a></span></p>
+ <span class="socl" aria-label="Follow Gainboard"></span>
+</div></footer>
 </main>
 
 <script id="app">
@@ -1282,7 +1287,7 @@ $('#jlist').onchange=async()=>{const on=$('#jlist').checked;try{PROFILE=await ap
 $('#bf').onsubmit=e=>{e.preventDefault();Object.assign(S.brand,{name:$('#bn').value.trim(),handle:$('#bh').value.trim(),color:$('#bc').value,accent:$('#ba').value,sign:$('#bs').value.trim()});persist();pubBrand();go('studio')};
 
 /* ---------- account ---------- */
-function showAuth(){if(!LANDING&&$('#af').parentElement!==$('#v-auth'))$('#v-auth').appendChild($('#af'));document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land','find').forEach(x=>$('#v-'+x).classList.add('hide'));
+function showAuth(){$('#appfoot').classList.add('hide');if(!LANDING&&$('#af').parentElement!==$('#v-auth'))$('#v-auth').appendChild($('#af'));document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land','find').forEach(x=>$('#v-'+x).classList.add('hide'));
  if(LANDING){$('#v-land').classList.remove('hide');loadLanding()}else $('#v-auth').classList.remove('hide')}
 if(LANDING)$('#authslot').appendChild($('#af'));
 let PLAN=null,PUB=null,landed=false,SROLE='coach',ACODE='',JOINKEY='',FCOACH=null,FSTAT=null,FPOLL=0;
@@ -1479,7 +1484,7 @@ $('#v-inbox').addEventListener('click',async e=>{const b=e.target.closest('butto
 /* ---------- routing ---------- */
 const V=['home','inbox','studio','clients','checkin','meals','workouts','plan','brand','account'];
 const R={home:renderHome,inbox:renderInbox,studio:renderStudio,clients:renderClients,checkin:renderCheckin,meals:renderMeals,workouts:renderWorkouts,plan:renderPlan,brand:renderBrand,account:renderAccount};
-function go(v){if(!V.includes(v))v='home';if(ROLE==='solo'&&v==='inbox')v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+function go(v){$('#appfoot').classList.remove('hide');if(!V.includes(v))v='home';if(ROLE==='solo'&&v==='inbox')v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
  $('#hdr').classList.remove('hide');V.concat('client','auth','land','find').forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
  document.querySelectorAll('.hico').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));const prim=['home','studio','clients','checkin'];document.querySelectorAll('#bnav button').forEach(b=>{const on=b.dataset.v?b.dataset.v===v:!prim.includes(v);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -1508,7 +1513,7 @@ const acctClick=async e=>{const b=e.target.closest('[data-ca]');if(!b)return;con
   try{await api('/api/me',{method:'DELETE'});clientSignedOut();msg('Your account was deleted.',CODE?'#cmsg':'#fmsg')}catch(err){msg(err.message,'#cmsg')}}};
 $('#cacct').onclick=acctClick;$('#facct').onclick=acctClick;
 /* ---------- find your coach (client accounts) ---------- */
-async function findMode(key){CODE='';JOINKEY=key||'';document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-find').classList.remove('hide');window.scrollTo(0,0);
+async function findMode(key){$('#appfoot').classList.remove('hide');CODE='';JOINKEY=key||'';document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('client','auth','land').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-find').classList.remove('hide');window.scrollTo(0,0);
  msg('','#fmsg');FCOACH=null;
  if(key){try{FCOACH=await api('/api/public/coach/'+encodeURIComponent(key))}catch(err){msg(err.message,'#fmsg');JOINKEY=''}}
  if(token&&ROLE==='client'){try{FSTAT=await api('/api/client/status')}catch(err){FSTAT=null}
@@ -1548,7 +1553,7 @@ $('#fwait').onclick=async e=>{const b=e.target.closest('[data-fw]');if(!b)return
 $('#frq').onsubmit=async e=>{e.preventDefault();if(!FCOACH)return;const btn=e.submitter||$('#frq .pri');btn.disabled=true;msg('Sending…','#fmsg');
  try{FSTAT=await api('/api/client/requests',{method:'POST',body:{coach:FCOACH.key,name:$('#frn').value,goal:$('#frg').value,note:$('#frm').value}});FCOACH=null;JOINKEY='';msg('','#fmsg');history.replaceState(null,'',location.pathname+location.search);renderFind()}
  catch(err){msg(err.message,'#fmsg')}btn.disabled=false};
-async function clientMode(code){
+async function clientMode(code){$('#appfoot').classList.remove('hide');
  clearInterval(FPOLL);$('#v-find').classList.add('hide');CODE=code;ACODE=code;renderCacct();document.body.classList.remove('coach');$('#hdr').classList.add('hide');V.concat('auth','land','find').forEach(x=>$('#v-'+x).classList.add('hide'));$('#v-client').classList.remove('hide');$('#cd').value=today();
  msg('Loading…','#cmsg');
  try{const d=await api('/api/join/'+code);const b=d.brand||{},sec=$('#v-client');
@@ -1678,7 +1683,7 @@ const SOCI={instagram:['Instagram','<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8
  facebook:['Facebook','<path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.2h2.8V22h3.4z"/>'],
  x:['X','<path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/>']};
 function renderSocials(){const so=(window.PROOF_CONFIG||{}).socials||{};const h=Object.keys(SOCI).filter(k=>so[k]).map(k=>`<a href="${esc(so[k])}" target="_blank" rel="noopener" aria-label="Gainboard on ${SOCI[k][0]}" title="${SOCI[k][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SOCI[k][1]}</svg></a>`).join('');document.querySelectorAll('.socl').forEach(e=>{e.innerHTML=h;e.hidden=!h})}
-renderSocials();
+renderSocials();document.querySelectorAll('.yr2').forEach(e=>{e.textContent=new Date().getFullYear()});
 // Stripe customer portal link (config.js -> billingPortal). Hidden in the phone apps, where purchase links aren't allowed.
 (()=>{const cfg=window.PROOF_CONFIG||{},u=cfg.billingPortal,ok=/^https:\/\//.test(u||'')&&!(NATIVE&&!cfg.nativePurchaseLinks);
  document.querySelectorAll('.bportal').forEach(a=>{if(ok)a.href=u;a.classList.toggle('hide',!ok)});document.querySelectorAll('.bportal-w').forEach(w=>w.classList.toggle('hide',!ok))})();
