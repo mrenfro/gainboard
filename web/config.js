@@ -17,6 +17,6 @@ window.PROOF_CONFIG = {
     instagram: "https://www.instagram.com/gainboard",
     tiktok: "https://www.tiktok.com/@gainboard",
     facebook: "https://www.facebook.com/gainboard",
-    x: ""
+    x: "https://x.com/gainboard"
   }
 };
