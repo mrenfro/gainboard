@@ -48,6 +48,17 @@ a{color:var(--blt)}
 .afin{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
 .afin p{margin:0}
 body.coach #appfoot .fcl,body:not(.coach) #appfoot .bportal-w{display:none!important}
+.acgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+.acgrid>.panel{margin:0}
+@media(max-width:900px){.acgrid{grid-template-columns:minmax(0,1fr)}}
+.planc{border-left:6px solid var(--blue)}
+.pch{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.pci{flex:1 1 320px;min-width:0}
+.pcn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:800 38px/1.05 "Barlow Condensed",sans-serif;margin-top:4px}
+.pcn .tag{font-family:Inter,sans-serif}
+.tag.ok{background:#1b7f4a;color:#fff}.tag.bad{background:#c62828;color:#fff}
+.pbar{height:8px;background:var(--line);border-radius:99px;margin-top:10px;max-width:420px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--or);border-radius:99px}
+button.danger{color:#c62828}
 .profrow{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .avw{display:grid;gap:8px;justify-items:center;width:150px}
 .av{width:116px;height:116px;border-radius:50%;background:var(--blt) center/cover no-repeat;color:#fff;display:grid;place-items:center;font:800 48px/1 "Barlow Condensed",sans-serif;box-shadow:0 0 0 4px var(--surf),0 0 0 6px var(--line)}
@@ -410,7 +421,22 @@ fieldset .chk span{line-height:2.2}
 </style>
 <section id="v-account" class="band hide">
  <h2 style="font-size:44px">Account</h2>
- <div class="panel" style="margin-top:14px"><h2>Profile</h2>
+ <div class="panel planc" style="margin-top:14px">
+  <div class="pch">
+   <div class="pci">
+    <div class="lbl" style="margin:0">Your plan</div>
+    <div class="pcn"><b id="pname">Gainboard</b><span id="pchip" class="tag hide"></span></div>
+    <p id="pst" style="margin:2px 0 0"></p>
+    <div id="pbar" class="pbar hide" aria-hidden="true"><i></i></div>
+    <p id="pstat" class="mut" style="margin:10px 0 0;font-size:14px"></p>
+   </div>
+   <div class="row" id="pact"></div>
+  </div>
+  <div id="plans" class="plans hide" style="margin-top:14px"></div>
+  <p id="pmsg" class="msg" role="status"></p>
+ </div>
+ <div class="acgrid">
+ <div class="panel"><h2>Profile</h2>
   <div class="profrow">
    <div class="avw"><div id="avimg" class="av" role="img" aria-label="Profile photo"></div><button type="button" id="avpick">Change photo</button><input type="file" id="avfile" accept="image/*" hidden><button type="button" id="avdel" class="hide">Remove photo</button></div>
    <form id="pff" class="form" style="flex:1 1 320px;margin:0;padding:0;background:none;box-shadow:none">
@@ -422,15 +448,17 @@ fieldset .chk span{line-height:2.2}
   </div>
   <p id="pfm" class="msg" role="status"></p>
  </div>
- <div class="panel" style="margin-top:14px"><h2>Your plan</h2><p id="pst" style="margin:0;font-size:17px"></p><div id="plans" class="plans"></div><div class="row" id="pact"></div><p id="pmsg" class="msg" role="status"></p></div>
- <h2 style="font-size:34px;margin-top:28px">Sign-in and security</h2>
- <div class="form" style="margin-top:10px">
-  <p style="grid-column:1/-1;margin:0">Signed in as <b id="ae"></b> <span class="mut" id="asi"></span></p>
-  <label>Current password<input id="op" type="password" autocomplete="current-password"></label>
-  <label>New password<input id="np" type="password" autocomplete="new-password" minlength="8"></label>
-  <button id="cpw">Change password</button>
-  <div class="row" style="grid-column:1/-1"><button id="out">Sign out</button><button id="delacct">Delete account</button></div>
-  <p id="amsg" class="msg" style="grid-column:1/-1" role="status"></p>
+ <div class="panel">
+  <h2>Sign-in and security</h2>
+  <p style="margin:0 0 12px">Signed in as <b id="ae" style="word-break:break-all"></b><br><span class="mut" id="asi"></span></p>
+  <div style="display:grid;gap:12px">
+   <label>Current password<input id="op" type="password" autocomplete="current-password"></label>
+   <label>New password<input id="np" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
+   <button id="cpw" class="pri">Change password</button>
+  </div>
+  <div class="row" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><button id="out">Sign out</button><button id="delacct" class="danger">Delete account</button></div>
+  <p id="amsg" class="msg" role="status"></p>
+ </div>
  </div>
 </section>
 
@@ -1312,7 +1340,7 @@ const initials=t=>(String(t||'').trim().split(/[\s@._-]+/).filter(Boolean).slice
 function updAvatar(){const P=prof(),b=$('.hico[data-v=account]');if(!b)return;const ok=P.avatar&&safeImg(P.avatar);
  b.innerHTML=ok?`<img src="${esc(src(P.avatar))}" alt="">`:USERICON;b.classList.toggle('hasav',!!ok);b.title=P.name||'Account & plan'}
 function renderProfile(){const P=prof(),a=$('#avimg'),ok=P.avatar&&safeImg(P.avatar);
- a.style.backgroundImage=ok?`url("${src(P.avatar)}")`:'';a.textContent=ok?'':initials(P.name||(S&&S.brand&&S.brand.name)||email);
+ a.style.backgroundImage=ok?`url("${src(P.avatar)}")`:'';a.textContent=ok?'':initials(P.name||(S&&S.brand&&S.brand.name)||email.split('@')[0]);
  $('#avdel').classList.toggle('hide',!ok);$('#avpick').textContent=ok?'Change photo':'Add a photo';
  for(const[id,k]of[['#pfn','name'],['#pfl','location'],['#pfb','bio']])if(document.activeElement!==$(id))$(id).value=P[k]||'';
  $('#pfn').placeholder=(S&&S.brand&&S.brand.name)||'Your name';updAvatar()}
@@ -1427,18 +1455,32 @@ function renderAccount(){
  renderProfile();$('#ae').textContent=email;showBill();const b=BILL;
  const np=ACCT&&ACCT.hasPassword===false,si=(ACCT&&ACCT.signIns)||[];$('#op').closest('label').classList.toggle('hide',np);$('#cpw').textContent=np?'Set a password':'Change password';
  $('#asi').textContent=[ROLE==='solo'?'Solo account':'',si.length?'Signs in with '+si.map(k=>SOCN[k]||k).join(' and '):''].filter(Boolean).join(' · ');
- if(!b.enabled){$('#pst').textContent='Billing isn’t switched on for this server, so every feature is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
- const st=b.comped?'You have free access to every feature.':b.subscribed?(b.status==='past_due'?'Your last payment didn’t go through. Update your card to keep your plan.':b.cancelAtPeriodEnd?`Your plan ends on ${new Date(b.periodEnd).toLocaleDateString()}.`:`You’re on the ${b.plan||'paid'} plan${b.periodEnd?`, renewing ${new Date(b.periodEnd).toLocaleDateString()}`:''}.`)
-  :b.active?`Free trial: ${daysTo(b.trialEndsAt)} days left.`:'Your free trial has ended. Choose a plan to keep editing.';
- $('#pst').textContent=st;
+ const real=S?S.clients.filter(c=>!/\(sample\)/.test(c.name)):[],m30=addD(today(),-30),cks=(ROLE==='solo'&&S?S.clients:real).reduce((a,c)=>a+allCk(c).filter(k=>k.date>=m30).length,0),posted=S?S.plan.filter(p=>p.status==='posted').length:0;
+ $('#pstat').textContent=ROLE==='solo'?`${cks} check-in${cks===1?'':'s'} in the last 30 days · ${posted} post${posted===1?'':'s'} shared`:`${real.length} client${real.length===1?'':'s'} · ${cks} check-in${cks===1?'':'s'} in the last 30 days · ${posted} post${posted===1?'':'s'} shared`;
+ const chip=(t,k)=>{$('#pchip').textContent=t;$('#pchip').className='tag'+(k?' '+k:'');$('#pchip').classList.toggle('hide',!t)};
+ $('#pbar').classList.add('hide');$('#plans').classList.add('hide');
+ if(!b.enabled){$('#pname').textContent='All features';chip('Free','ok');$('#pst').textContent='Billing isn’t switched on for this server, so everything is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
+ const cur=(b.plans||[]).find(p=>p.id===b.plan),nm=b.comped?'Free access':b.subscribed?(cur?(ROLE==='solo'?'Solo':`Coach · ${planLabel(cur)}`):(ROLE==='solo'?'Solo':'Coach')):b.active?'Free trial':'Trial ended';
+ $('#pname').textContent=nm;
+ if(b.comped){chip('Active','ok');$('#pst').textContent='You have free access to every feature.'}
+ else if(b.subscribed){
+  if(b.status==='past_due'){chip('Payment due','bad');$('#pst').textContent='Your last payment didn’t go through. Update your card to keep your plan.'}
+  else if(b.cancelAtPeriodEnd){chip('Ending','o');$('#pst').textContent=`Your plan ends on ${new Date(b.periodEnd).toLocaleDateString()}. Renew any time.`}
+  else{chip('Active','ok');$('#pst').textContent=`${cur?money(cur.amount,cur.currency)+' per '+cur.interval+'. ':''}${b.periodEnd?'Renews '+new Date(b.periodEnd).toLocaleDateString()+'.':''}`}}
+ else if(b.active){const left=daysTo(b.trialEndsAt),tot=Math.max(1,Math.round((Date.parse(b.trialEndsAt)-Date.parse(b.trialStart||b.trialEndsAt))/864e5)),used=Math.min(100,Math.max(4,Math.round((tot-left)/tot*100)));
+  chip(`${left} day${left===1?'':'s'} left`,'o');$('#pst').textContent=`Every feature is unlocked until ${new Date(b.trialEndsAt).toLocaleDateString()}. Pick a plan any time; you won’t lose your trial days.`;
+  $('#pbar').classList.remove('hide');$('#pbar i').style.width=used+'%'}
+ else{chip('Read-only','bad');$('#pst').textContent='Your free trial has ended. Your data is safe; choose a plan to keep editing.'}
  if(!LINKS){$('#plans').innerHTML='';$('#pact').innerHTML='';return}
  const ps=b.plans||[],mo=ps.find(p=>p.interval==='month');
  $('#plans').innerHTML=b.subscribed?'':ps.map(p=>{const save=p.interval==='year'&&mo?Math.round(100-p.amount/(mo.amount*12)*100):0;
   return`<div class="pl${save>0?' best':''}"><span style="font-weight:600">${esc(planLabel(p))}${save>0?`<span class="tag o">save ${save}%</span>`:''}</span><b>${esc(money(p.amount,p.currency))}</b><span class="mut">per ${esc(p.interval||'period')}</span><button class="pri" data-plan="${esc(p.id)}">Choose ${esc(planLabel(p).toLowerCase())}</button></div>`}).join('')||'<p class="mut">No plans are set up on the server yet.</p>';
- $('#pact').innerHTML=b.hasCustomer?'<button id="portal">Manage billing</button>':'';
+ const showPlans=!b.subscribed&&!b.active;$('#plans').classList.toggle('hide',!showPlans||b.subscribed);
+ $('#pact').innerHTML=(b.subscribed?'':`<button class="pri" id="pshow">${showPlans?'Plans below':'Choose a plan'}</button>`)+(b.hasCustomer?'<button id="portal">Manage billing</button>':'');
 }
 async function openPay(path,body){msg('Opening secure checkout…','#pmsg');try{const d=await api(path,{method:'POST',body:body||{}});if(!/^https:\/\//.test(d.url))throw new Error('Bad link');if(NATIVE)window.open(d.url,'_blank');else location.href=d.url}catch(err){msg(err.message,'#pmsg')}}
-$('#v-account').addEventListener('click',e=>{const p=e.target.closest('[data-plan]');if(p)return openPay('/api/billing/checkout',{plan:p.dataset.plan});if(e.target.id==='portal')openPay('/api/billing/portal')});
+$('#v-account').addEventListener('click',e=>{const p=e.target.closest('[data-plan]');if(p)return openPay('/api/billing/checkout',{plan:p.dataset.plan});if(e.target.id==='portal')return openPay('/api/billing/portal');
+ if(e.target.id==='pshow'){const h=$('#plans').classList.toggle('hide');e.target.textContent=h?'Choose a plan':'Hide plans';if(!h)$('#plans').scrollIntoView({block:'nearest',behavior:'smooth'})}});
 
 $('#hout').onclick=()=>$('#out').click();
 $('#mout').onclick=()=>{$('#moresheet').close();$('#out').click()};

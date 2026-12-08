@@ -159,7 +159,7 @@ function billingOf(u) {
   const subscribed = ACTIVE.includes(u.sub_status) || !!u.comped;
   return {
     enabled: true, subscribed, comped: !!u.comped, active: subscribed || Date.now() < trialEnds,
-    status: u.sub_status || 'none', plan: u.plan || null, trialEndsAt: new Date(trialEnds).toISOString(),
+    status: u.sub_status || 'none', plan: u.plan || null, trialStart: u.created, trialEndsAt: new Date(trialEnds).toISOString(),
     periodEnd: u.period_end ? new Date(u.period_end * 1000).toISOString() : null, cancelAtPeriodEnd: !!u.cancel_at_end, hasCustomer: !!u.stripe_customer,
   };
 }
