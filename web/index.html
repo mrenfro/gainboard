@@ -44,6 +44,11 @@ a{color:var(--blt)}
 .logo{display:flex;align-items:center;gap:10px;font-size:30px}.logo .mk{width:42px;height:42px;flex:none;border-radius:11px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .logo small{font:600 13px Inter,sans-serif;display:block;margin-top:1px;opacity:.85}
 #sync{margin-inline-start:auto;font-size:13px;font-weight:600;opacity:.9}
+.hicons{display:flex;gap:8px;align-items:center}
+.hico{position:relative;width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
+.hico svg{width:22px;height:22px}.hico:hover,.hico:focus-visible{background:rgba(255,255,255,.14)}
+.hico[aria-current=page]{background:#fff;color:var(--blue);border-color:#fff}
+.hico .nb{position:absolute;top:-6px;right:-8px;margin:0;font-style:normal;box-shadow:0 0 0 2px var(--blue)}
 .hbtn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:36px;padding:0 12px;font-size:14px}
 nav{display:flex;gap:4px;overflow-x:auto;width:100%;padding:8px 0 0}
 .bnav{display:none}
@@ -58,13 +63,12 @@ dialog.sheet::backdrop{background:rgba(8,14,24,.55)}
  #nav{display:none}
  .topin{padding-bottom:10px}
  .logo{font-size:24px}.logo .mk{width:34px;height:34px}.logo small{display:none}
- #hout{display:none}#sync{font-size:12px;max-width:45vw;text-align:right}
+ #hout{display:none}#sync{font-size:11px;line-height:1.25;max-width:28vw;text-align:right}.hico{width:38px;height:38px;min-height:38px}.hicons{gap:6px}.topin{column-gap:10px;flex-wrap:nowrap}.logo{min-width:0}
  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surf);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px -12px rgba(10,20,40,.35)}
  .bnav button{position:relative;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--mut);min-height:52px;padding:4px 0;font-size:12px;font-weight:600;border-radius:12px}
  .bnav svg{width:24px;height:24px}
  .bnav button[aria-current=page]{color:var(--blt)}
  .bnav button[aria-current=page] svg{stroke-width:2.6}
- .bnav .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0;font-style:normal}
  body.coach main{padding-bottom:84px}
 }
 nav button{flex:none;border:0;background:transparent;color:#fff;border-radius:12px 12px 0 0;min-height:46px}
@@ -103,20 +107,21 @@ fieldset .chk span{line-height:2.2}
 </style>
 <header class="top" id="hdr"><div class="topin">
  <h1 class="logo"><svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#2456c7"/><g transform="translate(91.0,404.0) scale(0.3333,-0.3333)" fill="#fff"><path d="M27 189V512Q27 602 84.0 655.0Q141 708 236 708Q331 708 388.5 654.0Q446 600 446 510V473Q446 468 442.5 464.5Q439 461 434 461H292Q287 461 283.5 464.5Q280 468 280 473V512Q280 536 268.0 551.0Q256 566 236 566Q217 566 205.0 551.0Q193 536 193 512V188Q193 164 205.0 149.0Q217 134 236 134Q256 134 268.0 149.0Q280 164 280 188V252Q280 257 275 257H249Q244 257 240.5 260.5Q237 264 237 269V375Q237 380 240.5 383.5Q244 387 249 387H434Q439 387 442.5 383.5Q446 380 446 375V189Q446 99 388.5 45.5Q331 -8 236 -8Q141 -8 84.0 45.5Q27 99 27 189Z"/><path transform="translate(433,0)" d="M249 0H47Q42 0 38.5 3.5Q35 7 35 12V688Q35 693 38.5 696.5Q42 700 47 700H223Q327 700 386.5 651.5Q446 603 446 506Q446 410 383 365Q378 362 382 359Q458 303 458 195Q458 101 399.0 50.5Q340 0 249 0ZM201 553V425Q201 420 206 420H225Q253 420 268.0 437.5Q283 455 283 488Q283 522 268.0 540.0Q253 558 225 558H206Q201 558 201 553ZM292 220Q292 257 277.0 279.0Q262 301 237 301H206Q201 301 201 296V148Q201 143 206 143H236Q262 143 277.0 163.0Q292 183 292 220Z"/></g><circle cx="394" cy="148" r="62" fill="#ff7a1a" stroke="#2456c7" stroke-width="16"/><path d="M366 150 L387 171 L424 130" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Gainboard<small>Client wins, ready to post</small></span></h1>
- <div id="sync" role="status">Loading…</div><button class="hbtn" id="hout">Sign out</button>
+ <div id="sync" role="status">Loading…</div><div class="hicons"><button class="hico" data-v="inbox" aria-label="Inbox" title="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="nb hide" id="ibc"></i></button><button class="hico" data-v="account" aria-label="Account and plan" title="Account &amp; plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><button class="hbtn" id="hout">Sign out</button>
  <nav role="tablist" id="nav">
-  <button data-v="home" role="tab">Home</button><button data-v="inbox" role="tab">Inbox<span class="nb hide" id="ibc"></span></button><button data-v="studio" role="tab">Board</button><button data-v="clients" role="tab">Clients</button><button data-v="checkin" role="tab">Check-ins &amp; photos</button><button data-v="meals" role="tab">Meals</button><button data-v="workouts" role="tab">Workouts</button><button data-v="plan" role="tab">Content plan</button><button data-v="brand" role="tab">Brand</button><button data-v="account" role="tab">Account</button>
+  <button data-v="home" role="tab">Home</button><button data-v="studio" role="tab">Board</button><button data-v="clients" role="tab">Clients</button><button data-v="checkin" role="tab">Check-ins &amp; photos</button><button data-v="meals" role="tab">Meals</button><button data-v="workouts" role="tab">Workouts</button><button data-v="plan" role="tab">Content plan</button><button data-v="brand" role="tab">Brand</button>
  </nav>
  <nav class="bnav" id="bnav" aria-label="Main menu">
   <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button>
-  <button data-v="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Inbox</span><i class="nb hide" id="ibc2"></i></button>
+
   <button data-v="studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M15.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Board</span></button>
   <button data-v="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clients</span></button>
+  <button data-v="checkin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Check-ins</span></button>
   <button data-more="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>More</span></button>
  </nav>
  <dialog id="moresheet" class="sheet" aria-label="More">
   <div class="shh"><b>Menu</b><button type="button" id="morex">Close</button></div>
-  <button data-v="checkin">Check-ins &amp; photos</button><button data-v="meals">Meals</button><button data-v="workouts">Workouts</button><button data-v="plan">Content plan</button><button data-v="brand">Brand</button><button data-v="account">Account &amp; plan</button>
+  <button data-v="meals">Meals</button><button data-v="workouts">Workouts</button><button data-v="plan">Content plan</button><button data-v="brand">Brand</button><button data-v="account">Account &amp; plan</button>
   <button id="mout" class="sout">Sign out</button>
  </dialog>
 </div></header>
@@ -462,7 +467,6 @@ fieldset .chk span{line-height:2.2}
 .cacct{background:var(--surf);border-radius:16px;padding:12px 14px;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .cacct .row{gap:8px}.cacct button{min-height:40px}
 body.solo [data-v=inbox],body.solo #addc,body.solo #v-clients .howto,body.solo [data-a=del],body.solo .solo-hide{display:none!important}
-body.solo .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ld-plans{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}.ld-plans>.ld-plan{flex:1 1 300px;max-width:400px}.ld-plans>p{flex-basis:100%}
 .ld-center h2,.ld-center .sub{text-align:center;margin-inline:auto}.ld-center .ld-plans>p{text-align:center}
 .ld-plan{background:var(--surf);border-radius:22px;padding:24px;display:grid;gap:12px;align-content:start;border:2px solid var(--line)}
@@ -1478,7 +1482,7 @@ const R={home:renderHome,inbox:renderInbox,studio:renderStudio,clients:renderCli
 function go(v){if(!V.includes(v))v='home';if(ROLE==='solo'&&v==='inbox')v='home';if(typeof showBill==='function')setTimeout(showBill);UI.view=v;saveUI();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
  $('#hdr').classList.remove('hide');V.concat('client','auth','land','find').forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
- const prim=['home','inbox','studio','clients'];document.querySelectorAll('#bnav button').forEach(b=>{const on=b.dataset.v?b.dataset.v===v:!prim.includes(v);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+ document.querySelectorAll('.hico').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));const prim=['home','studio','clients','checkin'];document.querySelectorAll('#bnav button').forEach(b=>{const on=b.dataset.v?b.dataset.v===v:!prim.includes(v);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  document.querySelectorAll('#moresheet [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  document.body.classList.add('coach');if($('#moresheet').open)$('#moresheet').close();window.scrollTo(0,0);R[v]()}
 $('#bnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more)return $('#moresheet').showModal();go(b.dataset.v)};
@@ -1486,6 +1490,7 @@ $('#moresheet').addEventListener('click',e=>{if(e.target===$('#moresheet'))retur
 $('#morex').onclick=()=>$('#moresheet').close();
 function refresh(){badge();const v=UI.view;if(v==='studio')renderStudio(false);else if(v==='meals')renderMealsList();else if(v!=='brand'&&v!=='account'&&R[v])R[v]()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+$('#hdr .hicons').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
 
 /* ---------- client portal ---------- */
 let mine={checkins:[]},cpend='',CODE='';
