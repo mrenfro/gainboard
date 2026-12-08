@@ -48,6 +48,13 @@ a{color:var(--blt)}
 .afin{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mut)}
 .afin p{margin:0}
 body.coach #appfoot .fcl,body:not(.coach) #appfoot .bportal-w{display:none!important}
+.profrow{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.avw{display:grid;gap:8px;justify-items:center;width:150px}
+.av{width:116px;height:116px;border-radius:50%;background:var(--blt) center/cover no-repeat;color:#fff;display:grid;place-items:center;font:800 48px/1 "Barlow Condensed",sans-serif;box-shadow:0 0 0 4px var(--surf),0 0 0 6px var(--line)}
+.avw button{width:100%;min-height:40px;font-size:14px}
+@media(max-width:560px){.avw{margin:0 auto;width:min(220px,100%)}}
+.hico img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.hico.hasav{border-width:2px;padding:0;overflow:visible}
 .hicons{display:flex;gap:8px;align-items:center}
 .hico{position:relative;width:42px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
 .hico svg{width:22px;height:22px}.hico:hover,.hico:focus-visible{background:rgba(255,255,255,.14)}
@@ -403,6 +410,18 @@ fieldset .chk span{line-height:2.2}
 </style>
 <section id="v-account" class="band hide">
  <h2 style="font-size:44px">Account</h2>
+ <div class="panel" style="margin-top:14px"><h2>Profile</h2>
+  <div class="profrow">
+   <div class="avw"><div id="avimg" class="av" role="img" aria-label="Profile photo"></div><button type="button" id="avpick">Change photo</button><input type="file" id="avfile" accept="image/*" hidden><button type="button" id="avdel" class="hide">Remove photo</button></div>
+   <form id="pff" class="form" style="flex:1 1 320px;margin:0;padding:0;background:none;box-shadow:none">
+    <label>Your name<input id="pfn" maxlength="80" autocomplete="name"></label>
+    <label>Location (optional)<input id="pfl" maxlength="80" placeholder="e.g. Austin, TX"></label>
+    <label style="grid-column:1/-1">About you (optional)<textarea id="pfb" rows="3" maxlength="300" placeholder="A line or two about you and how you coach. Clients see this on your join page."></textarea></label>
+    <button class="pri" style="grid-column:1/-1">Save profile</button>
+   </form>
+  </div>
+  <p id="pfm" class="msg" role="status"></p>
+ </div>
  <div class="panel" style="margin-top:14px"><h2>Your plan</h2><p id="pst" style="margin:0;font-size:17px"></p><div id="plans" class="plans"></div><div class="row" id="pact"></div><p id="pmsg" class="msg" role="status"></p></div>
  <h2 style="font-size:34px;margin-top:28px">Sign-in and security</h2>
  <div class="form" style="margin-top:10px">
@@ -805,7 +824,7 @@ let token=lsGet('proof-token'),email=lsGet('proof-email')||'',dirty=false,writin
 let ROLE=lsGet('proof-role')||'coach',CCODE=lsGet('proof-ccode')||'',ACCT=null;
 // Remember who is signed in: coach, solo, or client (with the check-in code they belong to).
 function setAccount(d){email=d.email||email;ROLE=['coach','solo','client'].includes(d.role)?d.role:'coach';CCODE=d.clientCode||'';ACCT=d;
- lsSet('proof-email',email);lsSet('proof-role',ROLE);lsSet('proof-ccode',CCODE)}
+ lsSet('proof-email',email);lsSet('proof-role',ROLE);lsSet('proof-ccode',CCODE);if(typeof updAvatar==='function')updAvatar()}
 async function api(path,{method='GET',body,raw}={}){
  const h={};if(token)h.Authorization='Bearer '+token;
  if(raw)h['Content-Type']=raw.type;else if(body!==undefined)h['Content-Type']='application/json';
@@ -1286,6 +1305,26 @@ $('#jsave').onclick=async()=>{try{PROFILE=await api('/api/coach/profile',{method
 $('#jlist').onchange=async()=>{const on=$('#jlist').checked;try{PROFILE=await api('/api/coach/profile',{method:'PUT',body:{listed:on}});renderJoin();msg(on?'Clients can now find you by name in search.':'You’re hidden from search. Your link and code still work.','#jmsg')}catch(err){$('#jlist').checked=!on;msg(err.message,'#jmsg')}};
 $('#bf').onsubmit=e=>{e.preventDefault();Object.assign(S.brand,{name:$('#bn').value.trim(),handle:$('#bh').value.trim(),color:$('#bc').value,accent:$('#ba').value,sign:$('#bs').value.trim()});persist();pubBrand();go('studio')};
 
+/* ---------- profile ---------- */
+const USERICON=$('.hico[data-v=account]').innerHTML;
+const prof=()=>(ACCT&&ACCT.profile)||{name:'',bio:'',location:'',avatar:''};
+const initials=t=>(String(t||'').trim().split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?');
+function updAvatar(){const P=prof(),b=$('.hico[data-v=account]');if(!b)return;const ok=P.avatar&&safeImg(P.avatar);
+ b.innerHTML=ok?`<img src="${esc(src(P.avatar))}" alt="">`:USERICON;b.classList.toggle('hasav',!!ok);b.title=P.name||'Account & plan'}
+function renderProfile(){const P=prof(),a=$('#avimg'),ok=P.avatar&&safeImg(P.avatar);
+ a.style.backgroundImage=ok?`url("${src(P.avatar)}")`:'';a.textContent=ok?'':initials(P.name||(S&&S.brand&&S.brand.name)||email);
+ $('#avdel').classList.toggle('hide',!ok);$('#avpick').textContent=ok?'Change photo':'Add a photo';
+ for(const[id,k]of[['#pfn','name'],['#pfl','location'],['#pfb','bio']])if(document.activeElement!==$(id))$(id).value=P[k]||'';
+ $('#pfn').placeholder=(S&&S.brand&&S.brand.name)||'Your name';updAvatar()}
+// Square-crop the photo to 512 px before upload.
+async function squareBlob(f){const bmp=await createImageBitmap(f),m=Math.min(bmp.width,bmp.height),z=Math.min(512,m),c=document.createElement('canvas');c.width=c.height=z;
+ c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,z,z);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
+$('#avpick').onclick=()=>$('#avfile').click();
+$('#avfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;msg('Uploading…','#pfm');
+ try{const blob=await squareBlob(f);const P=await api('/api/me/avatar',{method:'POST',raw:blob});ACCT={...(ACCT||{}),profile:P};renderProfile();msg('Photo saved.','#pfm')}catch(err){msg(err.message||'That photo could not be added.','#pfm')}};
+$('#avdel').onclick=async()=>{try{const P=await api('/api/me/avatar',{method:'DELETE'});ACCT={...(ACCT||{}),profile:P};renderProfile();msg('Photo removed.','#pfm')}catch(err){msg(err.message,'#pfm')}};
+$('#pff').onsubmit=async e=>{e.preventDefault();try{const P=await api('/api/me/profile',{method:'PUT',body:{name:$('#pfn').value,location:$('#pfl').value,bio:$('#pfb').value}});ACCT={...(ACCT||{}),profile:P};renderProfile();msg('Profile saved.','#pfm')}catch(err){msg(err.message,'#pfm')}};
+
 /* ---------- account ---------- */
 function showAuth(){$('#appfoot').classList.add('hide');if(!LANDING&&$('#af').parentElement!==$('#v-auth'))$('#v-auth').appendChild($('#af'));document.body.classList.remove('coach');$('#hdr').classList.add('hide');$('#bill').classList.add('hide');V.concat('client','auth','land','find').forEach(x=>$('#v-'+x).classList.add('hide'));
  if(LANDING){$('#v-land').classList.remove('hide');loadLanding()}else $('#v-auth').classList.remove('hide')}
@@ -1385,7 +1424,7 @@ function showBill(){const b=BILL,el=$('#bill');if(!b.enabled||b.subscribed||!tok
  $('#billb').classList.toggle('hide',!LINKS||UI.view==='account');el.classList.toggle('hide',b.active&&left>5)}
 $('#billb').onclick=()=>go('account');
 function renderAccount(){
- $('#ae').textContent=email;showBill();const b=BILL;
+ renderProfile();$('#ae').textContent=email;showBill();const b=BILL;
  const np=ACCT&&ACCT.hasPassword===false,si=(ACCT&&ACCT.signIns)||[];$('#op').closest('label').classList.toggle('hide',np);$('#cpw').textContent=np?'Set a password':'Change password';
  $('#asi').textContent=[ROLE==='solo'?'Solo account':'',si.length?'Signs in with '+si.map(k=>SOCN[k]||k).join(' and '):''].filter(Boolean).join(' · ');
  if(!b.enabled){$('#pst').textContent='Billing isn’t switched on for this server, so every feature is available.';$('#plans').innerHTML='';$('#pact').innerHTML='';return}
@@ -1521,7 +1560,7 @@ async function findMode(key){$('#appfoot').classList.remove('hide');CODE='';JOIN
  else FSTAT=null;
  if(!key&&location.hash)history.replaceState(null,'',location.pathname+location.search);
  renderFind()}
-const coachCard=c=>`<div style="display:flex;gap:12px;align-items:center"><span aria-hidden="true" style="width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;background:${/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:BLUE}">${esc((c.name||'?').replace(/^coach\s+/i,'').charAt(0).toUpperCase())}</span><div><b style="font-size:18px">${esc(c.name)}</b>${c.handle?`<div class="mut">${esc(c.handle)}</div>`:''}</div></div>`;
+const coachCard=(c,full)=>`<div style="display:flex;gap:12px;align-items:center">${c.avatar&&safeImg(c.avatar)?`<img src="${esc(src(c.avatar))}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none">`:`<span aria-hidden="true" style="width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;background:${/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:BLUE}">${esc((c.name||'?').replace(/^coach\s+/i,'').charAt(0).toUpperCase())}</span>`}<div><b style="font-size:18px">${esc(c.name)}</b>${c.handle?`<div class="mut">${esc(c.handle)}</div>`:''}</div></div>${full&&c.bio?`<p style="margin:10px 0 0">${esc(c.bio)}</p>`:''}`;
 function renderFind(){const signed=!!token,isClient=signed&&ROLE==='client',st=FSTAT,req=st&&st.request,c=FCOACH;
  const sec=$('#v-find');sec.style.setProperty('--cb',c&&/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:BLUE);sec.style.setProperty('--ca',c&&/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:ORANGE);
  $('#fh1').textContent=c?'Free client account':'Free client account';$('#fh2').textContent=c?`Join ${c.name}`:'Find your coach';$('#fh3').textContent=c&&c.handle||'';
@@ -1530,11 +1569,11 @@ function renderFind(){const signed=!!token,isClient=signed&&ROLE==='client',st=F
  $('#fdecl').classList.toggle('hide',!(isClient&&req&&req.status==='declined'));if(isClient&&req&&req.status==='declined')$('#fdecl').textContent=`${req.coach.name} declined your request. You can ask another coach.`;
  clearInterval(FPOLL);
  if(!signed){
-  $('#fjoin').innerHTML=c?`${coachCard(c)}<p style="margin:12px 0">Create a free account to send ${esc(c.name)} a request. Once they accept, you'll check in, log meals and send progress photos from your own page.</p><div class="row"><button class="pri" data-ca="up">Create free account</button><button data-ca="in">I have an account</button></div>`
+  $('#fjoin').innerHTML=c?`${coachCard(c,true)}<p style="margin:12px 0">Create a free account to send ${esc(c.name)} a request. Once they accept, you'll check in, log meals and send progress photos from your own page.</p><div class="row"><button class="pri" data-ca="up">Create free account</button><button data-ca="in">I have an account</button></div>`
    :`<p style="margin:0 0 12px">Create a free account, then find your coach by name or code.</p><div class="row"><button class="pri" data-ca="up">Create free account</button><button data-ca="in">Sign in</button></div>`;
   return show('fjoin')}
  if(!isClient){$('#fjoin').innerHTML=`<p style="margin:0">You're signed in with a ${ROLE==='solo'?'Solo':'coach'} account. To join a coach as a client, sign out and create a free client account.</p><div class="row" style="margin-top:12px"><a class="abtn" href="#home">Back to the app</a></div>`;return show('fjoin')}
- if(c){$('#frqh').innerHTML='Ask to join';$('#fcoach')&&$('#fcoach').remove();$('#frqh').insertAdjacentHTML('afterend',`<div id="fcoach" style="grid-column:1/-1">${coachCard(c)}</div>`);
+ if(c){$('#frqh').innerHTML='Ask to join';$('#fcoach')&&$('#fcoach').remove();$('#frqh').insertAdjacentHTML('afterend',`<div id="fcoach" style="grid-column:1/-1">${coachCard(c,true)}</div>`);
   if(req&&req.status==='pending'&&req.coach.key===c.key){FCOACH=null;return renderFind()}
   return show('frq')}
  if(req&&req.status==='pending'){$('#fwait').innerHTML=`${coachCard(req.coach)}<p style="margin:12px 0"><b>Request sent.</b> We'll email you when ${esc(req.coach.name)} accepts. This page updates on its own.</p><div class="row"><button data-fw="withdraw">Withdraw request</button><button data-fw="other">Ask a different coach</button></div>`;

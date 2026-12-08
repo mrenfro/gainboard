@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, user_id TEXT REFERENCES 
 if (!db.prepare('PRAGMA table_info(submissions)').all().some(c => c.name === 'value')) db.exec('ALTER TABLE submissions ADD COLUMN value REAL');
 // Billing columns (added in v1.1; safe to run on an existing database).
 const cols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
-for (const [c, t] of [['role', 'TEXT'], ['client_code', 'TEXT'], ['coach_slug', 'TEXT'], ['coach_code', 'TEXT'], ['listed', 'INTEGER'], ['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
+for (const [c, t] of [['display_name', 'TEXT'], ['bio', 'TEXT'], ['location', 'TEXT'], ['avatar', 'TEXT'], ['role', 'TEXT'], ['client_code', 'TEXT'], ['coach_slug', 'TEXT'], ['coach_code', 'TEXT'], ['listed', 'INTEGER'], ['stripe_customer', 'TEXT'], ['sub_id', 'TEXT'], ['sub_status', 'TEXT'], ['plan', 'TEXT'], ['period_end', 'INTEGER'], ['cancel_at_end', 'INTEGER'], ['comped', 'INTEGER'], ['trial_until', 'INTEGER']])
   if (!cols.includes(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 // Sign-in with Google, Apple and Facebook: one row per linked provider account (added in v1.3).
 db.exec(`CREATE TABLE IF NOT EXISTS identities(provider TEXT NOT NULL, sub TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, email TEXT, created TEXT NOT NULL, PRIMARY KEY(provider, sub));
@@ -235,7 +235,8 @@ function createUser(email, passHash, r) {
 function accountInfo(u) {
   const cc = roleOf(u) === 'client' && u.client_code && db.prepare('SELECT 1 FROM codes WHERE code=?').get(u.client_code) ? u.client_code : null;
   return { email: u.email, role: roleOf(u), clientCode: cc, hasPassword: !!u.pass,
-    signIns: db.prepare('SELECT provider FROM identities WHERE user_id=?').all(u.id).map(r => r.provider) };
+    signIns: db.prepare('SELECT provider FROM identities WHERE user_id=?').all(u.id).map(r => r.provider),
+    profile: { name: u.display_name || '', bio: u.bio || '', location: u.location || '', avatar: u.avatar || '' } };
 }
 const sessionReply = id => ({ token: newSession(id), ...accountInfo(userRow(id)) });
 app.post('/api/auth/login', limit('auth', 10, 60e3), json, (req, res) => {
@@ -250,6 +251,22 @@ app.post('/api/auth/logout', auth, (req, res) => { db.prepare('DELETE FROM sessi
 app.get('/api/me', auth, async (req, res) => {
   const u = userRow(req.uid), allowed = PLANS_FOR[roleOf(u)];
   res.json({ ...accountInfo(u), billing: { ...billingOf(u), plans: (await plans()).filter(p => allowed.includes(p.id)) } });
+});
+// Profile: name, location, short bio and photo for the signed-in account.
+app.put('/api/me/profile', auth, json, (req, res) => {
+  const b = req.body || {};
+  db.prepare('UPDATE users SET display_name=?, bio=?, location=? WHERE id=?').run(str(b.name, 80).trim(), str(b.bio, 300).trim(), str(b.location, 80).trim(), req.uid);
+  res.json(accountInfo(userRow(req.uid)).profile);
+});
+app.post('/api/me/avatar', auth, limit('up', 20, 60e3), raw, (req, res) => {
+  const url = saveFile(req, { uid: req.uid });
+  if (!url) return res.status(400).json({ error: 'Send a JPEG, PNG or WebP image.' });
+  db.prepare('UPDATE users SET avatar=? WHERE id=?').run(url, req.uid);
+  res.json(accountInfo(userRow(req.uid)).profile);
+});
+app.delete('/api/me/avatar', auth, (req, res) => {
+  db.prepare('UPDATE users SET avatar=NULL WHERE id=?').run(req.uid);
+  res.json(accountInfo(userRow(req.uid)).profile);
 });
 // A client account moving to a new coach (or a new link from the same coach).
 app.post('/api/me/link', auth, limit('auth', 10, 60e3), json, (req, res) => {
@@ -769,7 +786,7 @@ function coachByKey(key) {
 function coachPublic(u) {
   const b = coachState(u.id).brand || {};
   const fromSlug = String(u.coach_slug || '').replace(/-\d+$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-  return { key: u.coach_slug, name: str(b.name, 80) || fromSlug || 'Your coach', handle: str(b.handle, 80), color: str(b.color, 7), accent: str(b.accent, 7) };
+  return { key: u.coach_slug, avatar: isFileUrl(u.avatar) ? u.avatar : '', bio: str(u.bio, 300), name: str(b.name, 80) || str(u.display_name, 80) || fromSlug || 'Your coach', handle: str(b.handle, 80), color: str(b.color, 7), accent: str(b.accent, 7) };
 }
 // Public: the join page for one coach, and search across coaches who chose to be listed.
 app.get('/api/public/coach/:key', limit('pub', 60, 60e3), (req, res) => {
