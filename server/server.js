@@ -48,6 +48,7 @@ CREATE INDEX IF NOT EXISTS msg_code ON messages(code);
 CREATE TABLE IF NOT EXISTS shares(id TEXT PRIMARY KEY, code TEXT NOT NULL REFERENCES codes(code) ON DELETE CASCADE, kind TEXT NOT NULL, tpl TEXT NOT NULL, fmt TEXT NOT NULL, image TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, responded TEXT);
 CREATE INDEX IF NOT EXISTS share_code ON shares(code);
 CREATE TABLE IF NOT EXISTS meal_logs(id TEXT PRIMARY KEY, code TEXT NOT NULL REFERENCES codes(code) ON DELETE CASCADE, date TEXT NOT NULL, adherence TEXT NOT NULL, meals TEXT NOT NULL DEFAULT '[]', kcal REAL, protein REAL, note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(code, date));
+CREATE TABLE IF NOT EXISTS workout_logs(id TEXT PRIMARY KEY, code TEXT NOT NULL REFERENCES codes(code) ON DELETE CASCADE, date TEXT NOT NULL, day_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', items TEXT NOT NULL DEFAULT '[]', note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(code, date));
 CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, code TEXT NOT NULL REFERENCES codes(code) ON DELETE CASCADE, url TEXT NOT NULL, pose TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS photo_code ON photos(code);
 CREATE TABLE IF NOT EXISTS resets(hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -578,6 +579,7 @@ function feedFor(uid) {
     submissions: submissionsFor(uid),
     messages: db.prepare('SELECT m.* FROM messages m JOIN codes c ON c.code=m.code WHERE c.user_id=? ORDER BY m.created').all(uid),
     shares: db.prepare("SELECT s.* FROM shares s JOIN codes c ON c.code=s.code WHERE c.user_id=? AND s.status<>'deleted' ORDER BY s.created").all(uid),
+    workoutLogs: db.prepare("SELECT w.* FROM workout_logs w JOIN codes c ON c.code=w.code WHERE c.user_id=? AND w.date>=? ORDER BY w.date").all(uid, new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10)).map(workoutRow),
     mealLogs: db.prepare("SELECT m.* FROM meal_logs m JOIN codes c ON c.code=m.code WHERE c.user_id=? AND m.date>=? ORDER BY m.date").all(uid, new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).map(mealRow),
     photos: db.prepare('SELECT p.* FROM photos p JOIN codes c ON c.code=p.code WHERE c.user_id=? ORDER BY p.created').all(uid),
     requests: pendingFor(uid),
@@ -597,6 +599,21 @@ function mealPlanFor(uid, client) {
     meals: (Array.isArray(plan.meals) ? plan.meals : []).slice(0, 12).map(m => ({ name: str(m.name, 60), time: str(m.time, 20), foods: str(m.foods, 600), kcal: n(m.kcal), protein: n(m.protein) })),
   };
 }
+// The workout plan a coach assigned to a client, trimmed to what the client page shows.
+function workoutPlanFor(uid, client) {
+  if (!client || !client.workoutPlan) return null;
+  const st = db.prepare('SELECT json FROM coach_state WHERE user_id=?').get(uid);
+  let plan = null; try { plan = ((JSON.parse(st.json).workouts) || []).find(p => p.id === client.workoutPlan) || null; } catch (e) {}
+  if (!plan) return null;
+  return {
+    name: str(plan.name, 100), notes: str(plan.notes, 2000),
+    days: (Array.isArray(plan.days) ? plan.days : []).slice(0, 7).map(d => ({
+      id: str(d.id, 40), dow: Number.isInteger(d.dow) && d.dow >= 0 && d.dow <= 6 ? d.dow : null, title: str(d.title, 60),
+      ex: (Array.isArray(d.ex) ? d.ex : []).slice(0, 20).map(x => ({ name: str(x.name, 60), sets: str(x.sets, 10), reps: str(x.reps, 20), weight: str(x.weight, 20), note: str(x.note, 300) })),
+    })),
+  };
+}
+function workoutRow(r) { let items = []; try { items = JSON.parse(r.items); } catch (e) {} return { ...r, items: Array.isArray(items) ? items : [] }; }
 // The coach's saved record for one client (name, email, phone, goal settings).
 function clientRecord(uid, code) {
   const st = db.prepare('SELECT json FROM coach_state WHERE user_id=?').get(uid);
@@ -870,6 +887,8 @@ app.get('/api/join/:code', limit('join', 120, 60e3), (req, res) => {
     messages: db.prepare('SELECT id, sender, checkin_id, text, created FROM messages WHERE code=? ORDER BY created').all(c.code),
     shares: db.prepare("SELECT id, kind, tpl, fmt, image, caption, status, note, created FROM shares WHERE code=? AND status<>'deleted' ORDER BY created DESC LIMIT 30").all(c.code),
     mealPlan: mealPlanFor(c.uid, client),
+    workoutPlan: workoutPlanFor(c.uid, client),
+    workoutLogs: db.prepare('SELECT id, date, day_id, title, items, note FROM workout_logs WHERE code=? ORDER BY date DESC LIMIT 120').all(c.code).map(workoutRow),
     mealLogs: db.prepare('SELECT id, date, adherence, meals, kcal, protein, note FROM meal_logs WHERE code=? ORDER BY date DESC LIMIT 60').all(c.code).map(mealRow),
     photos: db.prepare('SELECT id, url, pose, note, created FROM photos WHERE code=? ORDER BY created DESC LIMIT 200').all(c.code),
   });
@@ -915,6 +934,21 @@ app.post('/api/join/:code/meals', limit('join', 60, 60e3), json, (req, res) => {
   const t = now();
   db.prepare(`INSERT INTO meal_logs VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(code, date) DO UPDATE SET adherence=excluded.adherence, meals=excluded.meals, kcal=excluded.kcal, protein=excluded.protein, note=excluded.note, updated=excluded.updated`)
     .run(rid(9), c.code, b.date, b.adherence, meals, n(b.kcal), n(b.protein), str(b.note, 600), t, t);
+  res.json({ ok: true });
+});
+// A client logs one day's workout: which exercises they did and the weight they used.
+app.post('/api/join/:code/workouts', limit('join', 60, 60e3), json, (req, res) => {
+  const c = joinCtx(req, res); if (!c) return;
+  const b = req.body || {};
+  if (!isDate(b.date)) return res.status(400).json({ error: 'Pick a day.' });
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(x => {
+    const w = x && x.weight !== '' && x.weight != null && isFinite(+x.weight) && +x.weight >= 0 ? Math.min(+x.weight, 5000) : null;
+    return { name: str(x && x.name, 60), done: !!(x && x.done), weight: w };
+  }).filter(x => x.name);
+  const t = now();
+  if (!items.some(x => x.done) && !str(b.note, 600)) { db.prepare('DELETE FROM workout_logs WHERE code=? AND date=?').run(c.code, b.date); return res.json({ ok: true, cleared: true }); }
+  db.prepare(`INSERT INTO workout_logs VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(code, date) DO UPDATE SET day_id=excluded.day_id, title=excluded.title, items=excluded.items, note=excluded.note, updated=excluded.updated`)
+    .run(rid(9), c.code, b.date, str(b.dayId, 40), str(b.title, 60), JSON.stringify(items), str(b.note, 600), t, t);
   res.json({ ok: true });
 });
 app.post('/api/join/:code/photos', limit('join', 30, 60e3), json, (req, res) => {
